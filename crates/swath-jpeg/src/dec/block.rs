@@ -1,10 +1,11 @@
 //! Sequential (baseline and extended) Huffman decoding: one block (T.81 F.2.2), and a whole
 //! scan in order, restart intervals included (F.2.2.4 with RST positions from the destuffer).
 use super::bits::{extend, BitReader};
+use super::geom::Geometry;
 use super::geom::STORE;
-use super::geom::{Coefs, Geometry};
 use super::huffman::{Huff, KIND_COEF, KIND_EOB, KIND_ZRL, LOOK, SIZE};
 use super::parse::Scan;
+use super::sink::Sink;
 
 /// The data could not be decoded: no such Huffman code, or a run past coefficient 63.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,13 +104,32 @@ fn block_inner(
     Ok(())
 }
 
-/// Decodes a sequential scan in order into `coefs`.
-pub(crate) fn decode_scan(
+/// Decodes a sequential scan in order into `sink`. Decoding stops at the first problem; the
+/// blocks after it are reported [`Sink::missing`].
+pub(crate) fn decode_scan<S: Sink>(
     scan: &Scan,
     geo: &Geometry,
     huffs: &[Huff],
-    coefs: &mut Coefs,
+    sink: &mut S,
 ) -> Status {
+    let (status, reached) = decode_until(scan, geo, huffs, sink);
+    let n = geo.slots.len();
+    for i in reached..geo.total() * n {
+        let (mcu, s) = (i / n, i % n);
+        sink.missing(geo.slots[s].comp, geo.block(mcu, s));
+    }
+    status
+}
+
+/// Decodes until the end or the first problem; also returns the number of blocks (in scan
+/// order, skipped ones included) that were handed to the sink.
+fn decode_until<S: Sink>(
+    scan: &Scan,
+    geo: &Geometry,
+    huffs: &[Huff],
+    sink: &mut S,
+) -> (Status, usize) {
+    let n = geo.slots.len();
     let mut r = BitReader::new(&scan.seg.data, 0);
     let mut preds = [0i16; 4];
     let mut status = Status::default();
@@ -128,20 +148,22 @@ pub(crate) fn decode_scan(
             let at = geo.block(mcu, s);
             let (Some(dc), Some(ac)) = (huffs.get(slot.dc), huffs.get(slot.ac)) else {
                 status.corrupt = true;
-                return status;
+                return (status, mcu * n + s);
             };
-            let Some(blk) = coefs.planes[slot.comp].get_mut(at) else {
+            let Some(blk) = sink.block(slot.comp, at) else {
                 continue;
             };
-            if decode_block(&mut r, dc, ac, &mut preds[slot.scomp], blk).is_err() {
+            let res = decode_block(&mut r, dc, ac, &mut preds[slot.scomp], blk);
+            sink.done(slot.comp, at);
+            if res.is_err() {
                 status.corrupt = true;
-                return status;
+                return (status, mcu * n + s + 1);
             }
             if r.overrun() {
                 status.truncated = true;
-                return status;
+                return (status, mcu * n + s + 1);
             }
         }
     }
-    status
+    (status, geo.total() * n)
 }

@@ -10,6 +10,7 @@ use alloc::vec::Vec;
 use swath_core::image::Interpretation;
 use swath_core::{Error, Executor};
 
+mod assemble;
 mod bits;
 mod block;
 mod colour;
@@ -24,7 +25,9 @@ mod progressive;
 mod render;
 mod scatter;
 mod segment;
+mod sink;
 mod speculate;
+mod stream;
 mod tables_in;
 mod types;
 mod upsample;
@@ -97,47 +100,74 @@ pub fn decode<E: Executor + ?Sized>(
     if out_w == 0 || out_h == 0 {
         return Err(err("bad dimensions"));
     }
-    let mut coefs = Coefs::new(f);
-    let mut status = Status {
-        truncated: p.truncated,
-        corrupt: false,
-    };
-    let mut parallel_scans = 0;
-    for scan in &p.scans {
-        let geo = Geometry::new(f, scan);
-        let st = if f.progressive {
-            progressive::decode_scan(scan, &geo, &p.huffs, &mut coefs)?
-        } else {
-            let (st, split) = parallel::decode_scan(exec, scan, &geo, &p.huffs, &mut coefs);
-            parallel_scans += split as u32;
-            st
-        };
-        status = status.or(st);
-        if st.truncated || st.corrupt {
-            break;
-        }
-    }
-    check_fail_on(opts.fail_on, status, p.junk)?;
     let quant = p
         .quant
         .iter()
         .map(|q| {
-            q.map(|q| geom::to_store(&q.map(|v| v as f32)))
+            q.map(|q| q.map(i32::from))
                 .ok_or_else(|| err("Quantization table not defined"))
         })
-        .collect::<Result<Vec<[f32; 64]>, Error>>()?;
+        .collect::<Result<Vec<[i32; 64]>, Error>>();
     let model = model_of(&p);
-    let planes = render::idct_planes(exec, f, &coefs, &quant, denom);
     // libvips inverts every 4-component JPEG on load, Adobe APP14 marker or not (measured:
     // byte-identical output with and without the marker; 2.6 dB against the stored values).
-    let layout = render::Layout {
+    let layout = assemble::Layout {
         model,
         invert: true,
         denom,
         out_w,
         out_h,
     };
-    let pixels = render::assemble(exec, f, &planes, &layout);
+    let mut planes = render::Planes::new(f, denom);
+    let mut status = Status {
+        truncated: p.truncated,
+        corrupt: false,
+    };
+    let mut parallel_scans = 0;
+    let pixels = match (&p.scans[..], &quant) {
+        // One sequential scan of every component, on one worker: a single pass.
+        ([scan], Ok(quant))
+            if !f.progressive && scan.comps.len() == f.comps.len() && exec.workers() <= 1 =>
+        {
+            let geo = Geometry::new(f, scan);
+            let mut sink = stream::PixelSink::new(&mut planes, quant);
+            status = status.or(block::decode_scan(scan, &geo, &p.huffs, &mut sink));
+            check_fail_on(opts.fail_on, status, p.junk)?;
+            assemble::assemble(exec, f, &planes, &layout)
+        }
+        _ => {
+            // Sequential scans of a component sampled 1×1 store DC coefficients only;
+            // progressive refinement scans read the AC coefficients earlier scans stored.
+            let dc_only: Vec<bool> = planes
+                .plans
+                .iter()
+                .map(|c| c.dc_only() && !f.progressive)
+                .collect();
+            let mut coefs = Coefs::new(f, &dc_only);
+            for scan in &p.scans {
+                let geo = Geometry::new(f, scan);
+                let st = if f.progressive {
+                    progressive::decode_scan(scan, &geo, &p.huffs, &mut coefs)?
+                } else {
+                    let (st, split) = parallel::decode_scan(exec, scan, &geo, &p.huffs, &mut coefs);
+                    parallel_scans += split as u32;
+                    st
+                };
+                status = status.or(st);
+                if st.truncated || st.corrupt {
+                    break;
+                }
+            }
+            check_fail_on(opts.fail_on, status, p.junk)?;
+            render::idct_planes(
+                exec,
+                &coefs,
+                quant.as_ref().map_err(Clone::clone)?,
+                &mut planes,
+            );
+            assemble::assemble(exec, f, &planes, &layout)
+        }
+    };
     Ok(Decoded {
         width: out_w as u32,
         height: out_h as u32,

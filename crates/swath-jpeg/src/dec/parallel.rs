@@ -13,6 +13,7 @@ use super::geom::{Coefs, Geometry};
 use super::huffman::Huff;
 use super::parse::Scan;
 use super::scatter::{scatter, Part};
+use super::sink::CoefSink;
 use super::speculate::{slot_tables, speculate, synchronise, Spec, Sync};
 use swath_core::{Executor, Job};
 
@@ -43,7 +44,10 @@ pub(crate) fn decode_scan<E: Executor + ?Sized>(
             }
         }
     }
-    (decode_seq(scan, geo, huffs, coefs), false)
+    (
+        decode_seq(scan, geo, huffs, &mut CoefSink::new(coefs)),
+        false,
+    )
 }
 
 /// Splits at restart markers: each job decodes whole restart intervals from their known start.
