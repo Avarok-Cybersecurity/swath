@@ -1,0 +1,43 @@
+# swath
+
+> swath is a pure-Rust image-processing library and a drop-in for the libvips crate 2.3 (the
+> Rust binding of libvips) for its thumbnail and resize pipeline: the same VipsApp, VipsImage
+> and ops::* paths, signatures, option structs and error texts, behaving like libvips 8.19,
+> with no C library to install. It decodes one JPEG on every core by speculative parallel
+> Huffman decoding. MIT OR Apache-2.0, no unsafe code.
+
+Crate: swath (crates.io https://crates.io/crates/swath)
+Version: 0.1.0 (not yet published)
+License: MIT OR Apache-2.0
+Repository: https://github.com/Avarok-Cybersecurity/swath
+Website: https://swath.avarok.net
+Published by: Avarok Cybersecurity (https://github.com/Avarok-Cybersecurity)
+Rust: 1.85 or newer; swath-core and swath-jpeg are no_std + alloc; builds for wasm32-unknown-unknown
+
+## Migrating from the libvips crate
+
+Rename the dependency; no source change for the operations swath covers.
+
+    [dependencies]
+    libvips = { package = "swath", version = "0.1" }   # was libvips = "2.3"
+
+Covered: 76 of the crate's 472 ops functions (thumbnail, resize/reduce/shrink, extract_area,
+smartcrop, embed, gravity, flip, rot, rot45, autorot, gaussblur, sharpen, conv, colourspace,
+flatten, invert, linear, cast, premultiply, JPEG/PNG/WebP load and save). Not covered: ICC
+colour transforms, progressive JPEG output, palette PNG, other formats. Per-function status:
+https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/COMPAT.md
+
+## Speed (Apple M3 Max, 16 cores, median of 5 processes, default threads)
+
+- 400 px thumbnail of a 20-megapixel JPEG: 3.9x-6.3x faster than libvips 8.19, 5.4x-8.0x
+  faster than fast_image_resize 6.2 with image 0.25.
+- libvips' own benchmark shape (crop, 10% shrink, 3x3 sharpen, JPEG save): 2.5x-3.2x faster
+  than libvips.
+- On one thread libvips is faster (swath runs at 0.5x-0.9x its speed): no gain for batch jobs
+  that already use every core.
+
+## Docs
+
+- README: https://github.com/Avarok-Cybersecurity/swath#readme
+- Design: https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/DESIGN.md
+- Benchmark method: https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/design/06-bench.md

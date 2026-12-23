@@ -8,6 +8,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
+documentation = "https://docs.rs/swath-core"
+readme = "../../README.md"
+include = ["src/**/*.rs", "Cargo.toml"]
 keywords = ["image", "resize", "thumbnail", "no-std", "libvips"]
 categories = ["multimedia::images", "no-std"]
 

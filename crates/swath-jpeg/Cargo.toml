@@ -8,6 +8,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
+documentation = "https://docs.rs/swath-jpeg"
+readme = "../../README.md"
+include = ["src/**/*.rs", "Cargo.toml"]
 keywords = ["jpeg", "decoder", "image", "no-std", "parallel"]
 categories = ["multimedia::images", "no-std", "compression"]
 

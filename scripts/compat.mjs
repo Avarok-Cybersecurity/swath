@@ -102,6 +102,8 @@ files.set('docs/compat/app-image.md', [
   HEADER,
   '# `VipsApp` and `VipsImage`',
   '',
+  'Every method of the `libvips` crate 2.3.0\'s `VipsApp` and `VipsImage`, with what swath does with it. Status values are explained in [COMPAT.md](../COMPAT.md).',
+  '',
   ...['VipsApp', 'VipsImage'].flatMap((t) => [
     `## \`${t}\``, '', ...table(['method', 'status'], Object.entries(status[t]).map(([n, s]) => [`\`${t}::${n}\``, s])), '',
   ]),
@@ -109,6 +111,8 @@ files.set('docs/compat/app-image.md', [
 pages.forEach((p, i) => files.set(`docs/compat/${pageName(i)}`, [
   HEADER,
   `# \`ops\` ${p[0]} to ${p[p.length - 1]}`,
+  '',
+  `The \`libvips\` crate 2.3.0's \`ops\` functions from \`${p[0]}\` to \`${p[p.length - 1]}\`, in alphabetical order, with what swath does with each. Status values are explained in [COMPAT.md](../COMPAT.md).`,
   '',
   ...table(['function', 'status'], p.map((n) => [`\`ops::${n}\``, opStatus(n)])),
   '',

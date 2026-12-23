@@ -8,6 +8,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
+documentation = "https://docs.rs/swath-codecs"
+readme = "../../README.md"
+include = ["src/**/*.rs", "Cargo.toml"]
 keywords = ["image", "png", "webp", "codec", "libvips"]
 categories = ["multimedia::images", "multimedia::encoding"]
 
