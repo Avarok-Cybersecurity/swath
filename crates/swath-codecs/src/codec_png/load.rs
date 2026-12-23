@@ -1,5 +1,7 @@
 //! PNG load (docs/spec/05-codecs.md "PNG load"). Decoding is sequential: a PNG is one zlib
-//! stream and each row's unfiltering needs the row above.
+//! stream and each row's unfiltering needs the row above. A fully valid file of the common
+//! shape goes through `direct.rs`; everything else, and every damaged file, through the `png`
+//! crate.
 //!
 //! Damage is graded by the reference library's measured `fail_on` rules:
 //! - header damage (no signature, bad IHDR, data ending before the image data) always fails;
@@ -14,6 +16,7 @@ use std::io::Cursor;
 use png::{BitDepth, ColorType, DecodeOptions, Decoder, Limits, Transformations};
 use swath_core::{Error, Image, Interpretation, Pixels};
 
+use super::direct;
 use super::meta::metadata;
 use crate::options::{FailOn, PngloadOptions};
 
@@ -116,8 +119,17 @@ fn attempt(data: &[u8], o: &PngloadOptions, checks: Checks) -> Result<PngLoaded,
         info.interlaced,
     );
     let meta = metadata(info, o.max_metadata_bytes);
-    let mut buf = vec![0u8; size];
-    let outcome = reader.next_frame(&mut buf);
+    let direct = (checks == Checks::All)
+        .then(|| direct::decode(data, info))
+        .flatten();
+    let (buf, outcome) = match direct {
+        Some(buf) => (buf, Ok(())),
+        None => {
+            let mut buf = vec![0u8; size];
+            let outcome = reader.next_frame(&mut buf).map(|_| ());
+            (buf, outcome)
+        }
+    };
     let mut image = build(buf, w, h, ct, bd).map_err(Failure::Header)?;
     image.meta = meta;
     let decoded = PngLoaded {

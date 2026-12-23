@@ -12,6 +12,7 @@
 mod codec_png;
 mod codec_webp;
 pub mod exif;
+pub mod inflate;
 pub mod options;
 mod samples;
 pub mod sniff;
