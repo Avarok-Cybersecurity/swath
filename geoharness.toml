@@ -67,6 +67,7 @@ mainSelector = "main"
 "/docs/design/03-speed/" = ["docs/design/03-speed.md"]
 "/docs/design/05-proof/" = ["docs/design/05-proof.md"]
 "/docs/design/06-bench/" = ["docs/design/06-bench.md"]
+"/docs/design/07-single-thread/" = ["docs/design/07-single-thread.md"]
 "/docs/design/consulted/" = ["docs/design/consulted.md"]
 "/docs/design/resample-residuals/" = ["docs/design/resample-residuals.md"]
 "/docs/compat/app-image/" = ["docs/compat/app-image.md"]
