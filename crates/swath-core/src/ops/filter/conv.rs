@@ -3,6 +3,7 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 use super::arith::{ExactInt, ExactU8, Float, Rounded};
+use super::conv_u8::conv_u8;
 use super::engine::{conv2d, Geom};
 use super::mask::Mask;
 use crate::ops::sample::{dims, rebuild};
@@ -38,7 +39,10 @@ pub fn conv<E: Executor + ?Sized>(
     let integer = precision == Precision::Integer;
     let pixels = match img.pixels() {
         Pixels::U8(v) if integer => match narrow(mask) {
-            Some((coeffs, arith)) => Pixels::U8(conv2d(exec, v, g, mw, &coeffs, &arith)),
+            Some((coeffs, arith)) => Pixels::U8(
+                conv_u8(exec, v, g, mw, &coeffs, &arith)
+                    .unwrap_or_else(|| conv2d(exec, v, g, mw, &coeffs, &arith)),
+            ),
             None => integer_path(exec, v, g, mask, 255),
         },
         Pixels::U16(v) if integer => integer_path(exec, v, g, mask, 65535),

@@ -1,6 +1,9 @@
 //! Filters: `gaussblur`, `conv`, `sharpen`, and the Gaussian mask they share.
 mod arith;
 mod conv;
+mod conv_u8;
+#[cfg(test)]
+mod conv_u8_tests;
 mod engine;
 mod gaussblur;
 mod mask;

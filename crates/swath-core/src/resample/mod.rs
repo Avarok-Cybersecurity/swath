@@ -6,6 +6,7 @@
 mod api;
 mod axis;
 mod bilinear;
+mod boxrows;
 mod downscale;
 mod enlarge;
 mod fast_u8;

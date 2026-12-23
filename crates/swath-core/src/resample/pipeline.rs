@@ -10,7 +10,8 @@ use alloc::vec::Vec;
 use crate::exec::for_each_band;
 use crate::resample::axis::{AxisPlan, BoxStep};
 use crate::resample::bilinear::is_joint;
-use crate::resample::sample::{block_px, Sample};
+use crate::resample::boxrows::{horizontal_box, vertical_box};
+use crate::resample::sample::{Sample, StripIn};
 use crate::resample::table::Table;
 use crate::Executor;
 
@@ -56,6 +57,8 @@ struct Scratch<S> {
     vrow: Vec<S>,
     hrow: Vec<S>,
     stage: Vec<S>,
+    tb: Vec<S>,
+    cols: Vec<usize>,
 }
 
 /// Rows `[r0, r1)` of a table's output read rows `[start(r0), start(r1 - 1) + taps)`.
@@ -122,8 +125,19 @@ fn run_strip<S: Sample>(
         &sc.boxed
     };
     if vi.is_none() && hi.is_none() {
-        for (r, dst) in (r0..r1).zip(out.chunks_exact_mut(out_row)) {
-            rows_out(boxed, b0, boxed_row, vt, ht, bands, r, &mut sc.hrow, dst);
+        let job = StripIn {
+            rows: boxed,
+            first: b0,
+            row: boxed_row,
+            bands,
+            v: vt,
+            h: ht,
+            r0,
+        };
+        if !S::reduce_strip(&job, out, (&mut sc.tb, &mut sc.cols)) {
+            for (r, dst) in (r0..r1).zip(out.chunks_exact_mut(out_row)) {
+                rows_out(boxed, b0, boxed_row, vt, ht, bands, r, &mut sc.hrow, dst);
+            }
         }
         return;
     }
@@ -197,45 +211,5 @@ fn joint_strip<S: Sample>(
             &stage[top + stage_row..top + 2 * stage_row],
         ];
         S::bilinear(rows, &vi.wf[2 * r..2 * r + 2], hi, bands, dst);
-    }
-}
-
-/// Row `b` after the vertical box step; borrows the source row when no averaging is needed.
-fn vertical_box<'a, S: Sample>(
-    src: &'a Src<'_, S>,
-    step: BoxStep,
-    b: usize,
-    tmp: &'a mut [S],
-) -> &'a [S] {
-    let row_len = src.width * src.bands;
-    let row = |y: usize| &src.px[y * row_len..(y + 1) * row_len];
-    match step {
-        BoxStep::None => row(b),
-        BoxStep::Subsample { k } => row(b * k),
-        BoxStep::Average { k, .. } => {
-            let mut rows: [&[S]; 16] = [&[]; 16];
-            if k <= rows.len() {
-                for (i, slot) in rows.iter_mut().take(k).enumerate() {
-                    *slot = row(block_px(b, k, i, src.height));
-                }
-                S::vbox(&rows[..k], tmp);
-            } else {
-                let many: Vec<&[S]> = (0..k).map(|i| row(block_px(b, k, i, src.height))).collect();
-                S::vbox(&many, tmp);
-            }
-            tmp
-        }
-    }
-}
-
-fn horizontal_box<S: Sample>(row: &[S], bands: usize, step: BoxStep, dst: &mut [S]) {
-    match step {
-        BoxStep::None => dst.copy_from_slice(row),
-        BoxStep::Subsample { k } => {
-            for (b, px) in dst.chunks_exact_mut(bands).enumerate() {
-                px.copy_from_slice(&row[b * k * bands..(b * k + 1) * bands]);
-            }
-        }
-        BoxStep::Average { k, .. } => S::hbox(row, k, bands, dst),
     }
 }

@@ -4,11 +4,15 @@
 use alloc::vec::Vec;
 
 use crate::resample::bilinear::int_row;
-use crate::resample::sample::Sample;
+use crate::resample::sample::{Sample, StripIn};
 use crate::resample::table::{Table, FIXED_HALF, FIXED_SHIFT};
 use crate::Pixels;
 
 mod boxes;
+mod strip;
+#[cfg(test)]
+mod strip_tests;
+mod transpose;
 
 use boxes::{hbox_any, hbox_n, round_all, STRIP};
 
@@ -100,7 +104,8 @@ impl Sample for u8 {
         let w = &t.wi[j * t.taps..(j + 1) * t.taps];
         let lanes = row_len / LANES * LANES;
         for x in (0..lanes).step_by(LANES) {
-            let mut acc = [FIXED_HALF; LANES];
+            // From zero, the rounding term added at the end: a splat start is a memory fill.
+            let mut acc = [0; LANES];
             for (tap, &wt) in w.iter().enumerate() {
                 let row: &[u8; LANES] = src[tap * row_len + x..tap * row_len + x + LANES]
                     .try_into()
@@ -110,7 +115,7 @@ impl Sample for u8 {
                 }
             }
             for (o, a) in out[x..x + LANES].iter_mut().zip(acc) {
-                *o = clamp_u8(a);
+                *o = clamp_u8(a + FIXED_HALF);
             }
         }
         for x in lanes..row_len {
@@ -169,5 +174,12 @@ impl Sample for u8 {
     }
     fn bilinear(rows: [&[Self]; 2], fy: &[f64], h: &Table, bands: usize, out: &mut [Self]) {
         int_row(rows, fy, h, bands, out, |v| v as u8, u8::MAX as i64);
+    }
+    fn reduce_strip(
+        job: &StripIn<'_, Self>,
+        out: &mut [Self],
+        (tb, cols): (&mut Vec<Self>, &mut Vec<usize>),
+    ) -> bool {
+        strip::reduce_strip(job, out, tb, cols)
     }
 }
