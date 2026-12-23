@@ -1,0 +1,18 @@
+{
+ "tool": "libvips 8.19.0 CLI (/opt/homebrew/bin/vips), macOS arm64, generated 2026-12-23 by the spec agent",
+ "conventions": {
+  "input files": "inputs are raw pixel arrays loaded with `vips rawload` into a .v image of the stated format and interpretation; the implementer builds the same pixels in memory",
+  "array_hwc": "nested list [row][column][band]",
+  "generator": "a formula for the input; x = column, y = row, k = band, all integers from 0",
+  "pixels": "selected output samples {x, y, v=[bands]}",
+  "stats_per_band": "from `vips stats`: min, max, avg (mean), sd (standard deviation as `vips stats` reports it) for each band",
+  "tolerance": "float/double outputs: exact to ~1e-4 (rounded to 4 dp here); integer outputs: expect exact for geometry ops, +-1 for resampling/blur/colour (03 \u00a75)"
+ },
+ "files": {
+  "resize.json": "29 2-D resize/reduce/shrink cases on 97x61 / 101x77 / 200x150 patterns, all kernels, downscale with and without box shrink, upscale, vscale",
+  "thumbnail-pixels.json": "12 thumbnail / thumbnail_image cases from a .v (no shrink-on-load), all crop modes, size modes, linear",
+  "thumbnail-dims.json": "125 input size -> output size cases (random sizes, all size modes, crop none/centre, width-only boxes)",
+  "ops.json": "102 small exact cases: resize 4x4, gaussblur impulses, sharpen steps, embed extend modes, gravity, flip, rot, invert, linear, cast, colourspace, flatten, extract_area errors, conv",
+  "codecs.json": "JPEG chroma-subsampling decision by Q, orientation (autorot) corner table"
+ }
+}

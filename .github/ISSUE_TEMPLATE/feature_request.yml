@@ -1,0 +1,16 @@
+name: Feature request
+description: A missing operation, option, format or API.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you need
+      description: The operation or option, and the program it would enable.
+    validations:
+      required: true
+  - type: textarea
+    id: upstream
+    attributes:
+      label: The libvips operation it corresponds to
+      description: Its name in `vips -l` or the libvips crate's `ops` module, if there is one.

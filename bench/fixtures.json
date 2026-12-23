@@ -1,0 +1,35 @@
+{
+  "about": "Benchmark inputs. Fetched by bench/fetch-fixtures.mjs into bench/fixtures/ (git-ignored) and checked against sha1 (the hash Wikimedia Commons publishes). All CC0.",
+  "fixtures": [
+    {
+      "id": "car-5472",
+      "file": "car-5472.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/%21941_Lincoln_Continental_Coupe%2C_Series_57_-_Automobile_Driving_Museum_-_El_Segundo%2C_CA_-_DSC01970.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:!941_Lincoln_Continental_Coupe,_Series_57_-_Automobile_Driving_Museum_-_El_Segundo,_CA_-_DSC01970.jpg",
+      "author": "Daderot",
+      "licence": "CC0-1.0",
+      "width": 5472, "height": 3648, "bytes": 8279272,
+      "sha1": "8ceec9cf4dd3ff6f5469dfa7955f7d9161f0990d"
+    },
+    {
+      "id": "square-5664",
+      "file": "square-5664.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/%21Defurovy_La%C5%BEany_-_n%C3%A1m%C4%9Bst%C3%AD.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:!Defurovy_La%C5%BEany_-_n%C3%A1m%C4%9Bst%C3%AD.jpg",
+      "author": "01x07x2022000",
+      "licence": "CC0-1.0",
+      "width": 5664, "height": 4248, "bytes": 7250521,
+      "sha1": "b8dc7617fabd8d8f2fdf2037887101c1758296d9"
+    },
+    {
+      "id": "phone-4032",
+      "file": "phone-4032.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f8/1998_Pontiac_Grand_Prix%2C_front_left%2C_4-5-2021.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:1998_Pontiac_Grand_Prix,_front_left,_4-5-2021.jpg",
+      "author": "BlueCrabRedCrab",
+      "licence": "CC0-1.0",
+      "width": 4032, "height": 3024, "bytes": 2519375,
+      "sha1": "1aa7568bbfddbaecadd7986001d7ad1f7487ab7d"
+    }
+  ]
+}
