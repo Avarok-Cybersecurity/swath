@@ -53,7 +53,7 @@ key = "contender"
 where = { workload = "thumbnail-400", fixture = "car-5472" }
 metric = "ms"
 title = "400 px thumbnail of a 5472×3648 JPEG, then JPEG Q75"
-caption = "Median of {runs} runs on an {cpu}, default threads. Raw data is committed; the chart is generated from it."
+caption = "Each bar is the median of 5 fresh processes, each the median of 5 timed runs, on an {cpu} with default threads. Raw data is committed; the chart is generated from it."
 unit = "milliseconds per image, lower is better"
 rows = [
   { match = "swath", label = "swath 0.1.0", ours = true },
