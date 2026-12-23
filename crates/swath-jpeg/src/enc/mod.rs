@@ -1,9 +1,9 @@
 //! Baseline sequential JPEG encoder (ITU-T T.81 SOF0, Huffman coded).
 //!
-//! Pipeline: JFIF RGB→YCbCr, edge replication to whole MCUs, 4:2:0 by 2×2 box averaging,
-//! AAN forward DCT with the scale folded into the quantiser, quantisation — all in parallel
-//! bands of MCU rows — then segment-parallel Huffman coding without restart markers
-//! (see `scan`). The bytes never depend on the [`Executor`].
+//! Pipeline, in integer arithmetic: JFIF RGB→YCbCr, edge replication to whole MCUs, 4:2:0 by
+//! 2×2 box averaging, the accurate-integer forward DCT with its scale folded into the
+//! quantiser, quantisation by reciprocal multiply — all in parallel bands of MCU rows — then
+//! segment-parallel Huffman coding without restart markers (see `scan`). The bytes never depend on the [`Executor`].
 //!
 //! Segments: SOI, JFIF APP0 (if asked), APP1 EXIF, APP1 XMP, APP2 ICC chunks (as `keep`
 //! says), DQT, SOF0, DHT, DRI (if restarts), SOS, entropy-coded data, EOI.
@@ -15,6 +15,7 @@ use crate::tables;
 
 mod bits;
 mod blocks;
+mod colour;
 mod entropy;
 mod fdct;
 mod frame;
@@ -23,6 +24,7 @@ mod markers;
 mod options;
 mod quant;
 mod scan;
+mod stream;
 
 pub use options::{EncodeInput, EncodeOptions, InputColour, Jfif, Keep, Subsample};
 
@@ -50,12 +52,13 @@ pub fn encode<E: Executor + ?Sized>(
         plan.chroma_420,
     );
     let quant = quant::Quant::new(plan.quality);
-    let coefs = blocks::coefficients(exec, input, &frame, &quant);
     let restart = usize::from(plan.restart);
 
     let sets = if colour { 2 } else { 1 };
-    let specs: Vec<HuffSpec> = if plan.optimize {
-        let freq = scan::count(exec, &frame, &coefs, restart);
+    let coefs =
+        (plan.optimize || restart > 0).then(|| blocks::coefficients(exec, input, &frame, &quant));
+    let specs: Vec<HuffSpec> = if let (true, Some(coefs)) = (plan.optimize, &coefs) {
+        let freq = scan::count(exec, &frame, coefs, restart);
         freq.iter().take(2 * sets).map(HuffSpec::optimal).collect()
     } else {
         [
@@ -70,7 +73,10 @@ pub fn encode<E: Executor + ?Sized>(
         .collect()
     };
     let codes = code_tables(&specs)?;
-    let data = scan::encode(exec, &frame, &coefs, restart, &codes);
+    let data = match &coefs {
+        Some(coefs) => scan::encode(exec, &frame, coefs, restart, &codes),
+        None => stream::encode(exec, input, &frame, &quant, &codes),
+    };
 
     let mut out = Vec::with_capacity(data.len() + 2048);
     markers::header(&mut out, input.meta, opts.jfif, opts.keep)?;

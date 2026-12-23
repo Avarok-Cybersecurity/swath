@@ -2,7 +2,7 @@
 //! to a [`Sink`] that either writes codes or counts symbols for optimal tables.
 use crate::tables;
 
-use super::bits::BitWriter;
+use super::bits::Bits;
 use super::blocks::Block;
 use super::frame::Frame;
 use super::huff::CodeTable;
@@ -18,13 +18,13 @@ pub(crate) trait Sink {
     fn restart(&mut self, index: u8);
 }
 
-/// Writes codes through a [`BitWriter`].
-pub(crate) struct Coder<'t> {
-    pub(crate) w: BitWriter,
+/// Writes codes through a writer's working state.
+pub(crate) struct Coder<'b, 't> {
+    pub(crate) w: &'b mut Bits,
     pub(crate) tables: &'t [CodeTable; SLOTS],
 }
 
-impl Sink for Coder<'_> {
+impl Sink for Coder<'_, '_> {
     #[inline(always)]
     fn sym(&mut self, slot: usize, sym: u8, extra: u32, extra_len: u32) {
         let t = &self.tables[slot];
@@ -66,14 +66,14 @@ pub(crate) fn category(v: i32) -> u32 {
 /// The extra bits of `v` (F.1.2.1: negative values are coded as `v − 1`, low bits kept).
 #[inline(always)]
 fn extra_bits(v: i32) -> u32 {
-    if v < 0 {
-        (v - 1) as u32
-    } else {
-        v as u32
-    }
+    (v + (v >> 31)) as u32
 }
 
 /// Codes one block; `pred` is the component's DC predictor and is updated.
+///
+/// The categories and extra bits of all 63 AC terms, and the mask of the non-zero ones, are
+/// computed first in loops without branches (they vectorise); the serial part then visits
+/// only the non-zero terms.
 #[inline(always)]
 pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i16) {
     let dc = i32::from(blk[0]);
@@ -81,10 +81,19 @@ pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i
     *pred = blk[0];
     let s = category(diff);
     sink.sym(2 * set, s as u8, extra_bits(diff), s);
+
+    let mut cat = [0u8; 64];
+    let mut extra = [0u16; 64];
+    for ((c, e), &v) in cat.iter_mut().zip(&mut extra).zip(blk) {
+        *c = (16 - v.unsigned_abs().leading_zeros()) as u8;
+        *e = (v + (v >> 15)) as u16;
+    }
     let mut nz: u64 = 0;
-    for (k, &c) in blk.iter().enumerate().skip(1) {
+    for (k, &c) in cat.iter().enumerate() {
         nz |= u64::from(c != 0) << k;
     }
+    nz &= !1;
+
     let mut last = 0u32;
     while nz != 0 {
         let k = nz.trailing_zeros();
@@ -94,9 +103,13 @@ pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i
             sink.sym(2 * set + 1, 0xF0, 0, 0);
             run -= 16;
         }
-        let v = i32::from(blk[k as usize]);
-        let s = category(v);
-        sink.sym(2 * set + 1, ((run << 4) | s) as u8, extra_bits(v), s);
+        let s = u32::from(cat[k as usize]);
+        sink.sym(
+            2 * set + 1,
+            ((run << 4) | s) as u8,
+            u32::from(extra[k as usize]),
+            s,
+        );
         last = k;
     }
     if last != 63 {
@@ -106,7 +119,9 @@ pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i
 
 /// Codes MCUs `first..end` of `blocks`, starting from DC predictors `preds`. With
 /// `restart > 0`, every MCU index that is a positive multiple of it is preceded by a restart
-/// (which also resets the predictors).
+/// (which also resets the predictors). Returns the predictors in force after `end`. Inlined, so that a [`Coder`]'s writer state stays in
+/// the caller's registers.
+#[inline(always)]
 pub(crate) fn mcus<S: Sink>(
     sink: &mut S,
     frame: &Frame,
@@ -114,7 +129,7 @@ pub(crate) fn mcus<S: Sink>(
     (first, end): (usize, usize),
     mut preds: [i16; 3],
     restart: usize,
-) {
+) -> [i16; 3] {
     let comps = frame.block_comps();
     for m in first..end {
         if restart > 0 && m > 0 && m % restart == 0 {
@@ -126,4 +141,5 @@ pub(crate) fn mcus<S: Sink>(
             block(sink, frame.comps[c].table, blk, &mut preds[c]);
         }
     }
+    preds
 }
