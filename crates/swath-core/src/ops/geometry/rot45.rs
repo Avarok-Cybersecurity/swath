@@ -5,8 +5,8 @@ use crate::ops::sample::{dims, map_pixels, rebuild};
 use crate::{Error, Image};
 
 /// Rotates by 45° clockwise: the ring at distance r from the centre (8r pixels) turns by r
-/// positions, as the reference does (measured: 3×3 [[1,2,3],[4,5,6],[7,8,9]] →
-/// [[4,1,2],[7,5,3],[8,9,6]]). Fails with `rot45: images must be odd and square` otherwise.
+/// positions, as the reference does (measured: 3×3 `[[1,2,3],[4,5,6],[7,8,9]]` →
+/// `[[4,1,2],[7,5,3],[8,9,6]]`). Fails with `rot45: images must be odd and square` otherwise.
 pub fn rot45(img: &Image) -> Result<Image, Error> {
     let (w, h, b) = dims(img);
     if w != h || w % 2 == 0 {

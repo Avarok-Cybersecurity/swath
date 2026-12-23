@@ -18,7 +18,7 @@ pub(crate) const MAX_TAPS: usize = 100_001;
 ///
 /// `Precision::Integer` uses taps `round(20·g)` for every format; uchar and ushort keep their
 /// format, rounding after each pass (uchar with the reference's fixed-point weights, see
-/// [`FixedU8`]). `Precision::Float` uses the exact Gaussian and outputs float for integer
+/// `FixedU8`). `Precision::Float` uses the exact Gaussian and outputs float for integer
 /// input. `Precision::Approximate` is not implemented.
 pub fn gaussblur<E: Executor + ?Sized>(
     img: &Image,

@@ -89,7 +89,10 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build -p swath-core -p swath-jpeg -p swath-codecs --target ${{ matrix.target }}
+      - run: cargo build -p swath-core -p swath-jpeg --target ${{ matrix.target }}
+      # swath-codecs and the facade use std; they still build for the browser.
+      - if: matrix.target == 'wasm32-unknown-unknown'
+        run: cargo build -p swath-codecs --target ${{ matrix.target }}
 
   msrv:
     name: MSRV 1.85

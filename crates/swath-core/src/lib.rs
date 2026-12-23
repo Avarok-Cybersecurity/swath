@@ -1,6 +1,6 @@
 //! Pure operations of swath: image buffers, resampling, convolution, colour and geometry.
 //!
-//! `no_std` + `alloc`, no `unsafe`, no I/O. Work that can run in parallel is handed to an
+//! `no_std` + `alloc`, safe Rust only, no I/O. Work that can run in parallel is handed to an
 //! [`Executor`]; [`Sequential`] runs it in order and is what tests and wasm use.
 #![no_std]
 #![forbid(unsafe_code)]

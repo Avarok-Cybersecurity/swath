@@ -15,7 +15,7 @@ pub fn flip(img: &Image, direction: Direction) -> Result<Image, Error> {
     rebuild(img, w, h, b, img.interpretation, pixels)
 }
 
-/// Rotates clockwise by `angle`. `D90` maps [[1,2,3],[4,5,6]] to [[4,1],[5,2],[6,3]].
+/// Rotates clockwise by `angle`. `D90` maps `[[1,2,3],[4,5,6]]` to `[[4,1],[5,2],[6,3]]`.
 pub fn rot(img: &Image, angle: Angle) -> Result<Image, Error> {
     let (w, h, b) = dims(img);
     match angle {

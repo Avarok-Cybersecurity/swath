@@ -1,9 +1,9 @@
 //! The JPEG decoder: ITU-T T.81 baseline, extended (8-bit) and progressive Huffman processes,
 //! with libvips' loading policy (docs/spec/05-codecs.md).
 //!
-//! Pipeline: marker walk ([`parse`]) → entropy decoding of each scan into coefficient planes
-//! (sequential, restart-split or speculative parallel for sequential scans, see [`parallel`]) →
-//! band-parallel inverse DCT, upsampling and colour conversion ([`render`]).
+//! Pipeline: marker walk (`parse`) → entropy decoding of each scan into coefficient planes
+//! (sequential, restart-split or speculative parallel for sequential scans, see `parallel`) →
+//! band-parallel inverse DCT, upsampling and colour conversion (`render`).
 use alloc::string::String;
 use alloc::vec::Vec;
 
