@@ -49,9 +49,10 @@ fn savers_take_suffix_options_and_report_bad_ones() {
             to_file
         )
     });
+    let system = support::system_text(std::fs::File::create("/nonexist/o.jpg").unwrap_err());
     assert_eq!(
         text,
-        "/nonexist/o.jpg: unable to open for write\nsystem error: No such file or directory\n"
+        format!("/nonexist/o.jpg: unable to open for write\nsystem error: {system}\n")
     );
     let text = buffer_after(&app, || {
         assert_eq!(img.image_write_to_file("o.xyz").unwrap_err(), to_file)

@@ -44,3 +44,10 @@ pub fn buffer_after(app: &swath::VipsApp, f: impl FnOnce()) -> String {
     app.error_clear();
     text
 }
+
+/// The platform's text for an I/O error, as the error buffer's `system error` line prints it
+/// (libvips prints strerror(), so it differs between Unix and Windows).
+pub fn system_text(err: std::io::Error) -> String {
+    let full = err.to_string();
+    full.split(" (os error").next().unwrap().to_string()
+}

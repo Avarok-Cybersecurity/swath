@@ -130,9 +130,13 @@ fn error_system_appends_the_system_line() {
     app.error_clear();
     app.error_system(2, "x.jpg", "unable to open for read")
         .unwrap();
+    // The system line is the platform's own text for the code, as libvips prints strerror().
+    let text = support::system_text(std::io::Error::from_raw_os_error(2));
+    #[cfg(unix)]
+    assert_eq!(text, "No such file or directory");
     assert_eq!(
         app.error_buffer().unwrap(),
-        "x.jpg: unable to open for read\nsystem error: No such file or directory\n"
+        format!("x.jpg: unable to open for read\nsystem error: {text}\n")
     );
     app.error_clear();
 }

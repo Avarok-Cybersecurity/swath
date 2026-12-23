@@ -131,7 +131,10 @@ fn loaders_report_the_reference_texts() {
         (
             Box::new(|| ops::jpegload("nofile.jpg")),
             Error::JpegloadError,
-            "nofile.jpg: unable to open for read\nsystem error: No such file or directory\n".into(),
+            format!(
+                "nofile.jpg: unable to open for read\nsystem error: {}\n",
+                support::system_text(std::fs::File::open("nofile.jpg").unwrap_err())
+            ),
         ),
         (
             Box::new(|| VipsImage::new_from_file(&format!("{png_path}[shrink=2]"))),
