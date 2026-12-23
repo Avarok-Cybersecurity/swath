@@ -1,0 +1,20 @@
+[package]
+name = "swath-bench"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Benchmark harness: swath against libvips (through the libvips crate), image and fast_image_resize."
+
+# Not a workspace member: it links the system libvips, which the library itself never does.
+[workspace]
+
+[dependencies]
+swath = { path = "../crates/swath" }
+libvips = "=2.3.0"
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
+fast_image_resize = { version = "=6.2.0", features = ["image", "rayon"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

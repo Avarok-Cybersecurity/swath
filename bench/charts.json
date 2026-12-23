@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "default": "bench/results/2026-12-23-apple-m3-max.jsonl",
+    "single": "bench/results/2026-12-23-apple-m3-max-1thread.jsonl"
+  },
+  "workloads": [
+    { "id": "thumbnail-400", "title": "Thumbnail into a 400 px box, then JPEG Q75" },
+    { "id": "vips-bench", "title": "libvips' benchmark shape: crop, shrink 10%, 3×3 sharpen, JPEG Q75" },
+    { "id": "transcode", "title": "Decode, then JPEG Q75" }
+  ],
+  "fixtures": ["car-5472", "square-5664", "phone-4032"],
+  "ours": "swath",
+  "contenders": [
+    { "id": "swath", "label": "swath 0.1.0" },
+    { "id": "libvips", "label": "libvips 8.19.0" },
+    { "id": "fast_image_resize", "label": "fast_image_resize 6.2 + image" },
+    { "id": "image", "label": "image 0.25" }
+  ]
+}

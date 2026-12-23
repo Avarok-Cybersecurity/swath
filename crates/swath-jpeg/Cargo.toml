@@ -1,0 +1,29 @@
+[package]
+name = "swath-jpeg"
+description = "Pure-Rust JPEG decoder and encoder for swath: baseline and progressive, DCT-domain downscaling, parallel entropy decoding. no_std + alloc, no unsafe."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/swath-jpeg"
+readme = "../../README.md"
+include = ["src/**/*.rs", "Cargo.toml"]
+keywords = ["jpeg", "decoder", "image", "no-std", "parallel"]
+categories = ["multimedia::images", "no-std", "compression"]
+
+[lints]
+workspace = true
+
+[dependencies]
+swath-core = { path = "../swath-core", version = "0.1.0" }
+
+[dev-dependencies]
+proptest = "1"
+zune-jpeg = "0.5"
+zune-core = "0.5"
+jpeg-decoder = { version = "0.3", default-features = false }
+libm = "0.2"
+jpeg-encoder = "0.6"

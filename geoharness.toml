@@ -1,0 +1,90 @@
+# GeoHarness builds, audits, gates and deploys swath.avarok.net with this file
+# (see .github/workflows/site.yml and https://github.com/Avarok-Cybersecurity/geoharness/blob/main/docs/config.md).
+# It sits at the repository root because the pages are generated from README.md and docs/, and
+# [content] sources may only name files inside the site directory.
+# GeoHarness rejects unknown keys and tables here (config.unknown_key), so the site generator's own
+# settings live in refresh.toml beside this file.
+
+[site]
+origin = "https://swath.avarok.net"
+name = "swath"
+language = "en"
+
+# swath is written by Thomas Braun and published by Avarok. The person's @id is the one
+# thomaspbraun.com declares (https://thomaspbraun.com/#person), so both sites name one entity.
+# site/build.mjs requires kind = "person" with an organization.
+# sameAs is the one list of the author's profiles: the JSON-LD Person carries it, and the footer's
+# X link (rel="me") is its x.com entry, which site/build.mjs requires.
+[identity]
+kind = "person"
+name = "Thomas Braun"
+url = "https://thomaspbraun.com"
+sameAs = ["https://github.com/tbraun96", "https://x.com/tbraun96"]
+organization = { name = "Avarok", url = "https://avarok.net" }
+
+# An open-source library's documentation is meant to be found, quoted and learned, as on
+# geo.avarok.net and thomaspbraun.com: search, answers and training are all allowed.
+[contentSignal]
+search = true
+aiInput = true
+aiTrain = true
+
+[[bots]]
+group = "search"
+tokens = ["Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"]
+allow = ["/"]
+
+[[bots]]
+group = "user"
+tokens = ["ChatGPT-User", "Claude-User", "Perplexity-User"]
+allow = ["/"]
+
+[[bots]]
+group = "training"
+tokens = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot"]
+allow = ["/"]
+
+[[bots]]
+group = "other"
+tokens = ["*"]
+allow = ["/"]
+
+# site/dist is gitignored, so each page is dated by the markdown it is generated from. site/build.mjs
+# reads this table too: it fails when a page has no entry, and prints the same date on the page.
+# One route per markdown file: README.md is "/", docs/X.md is "/docs/x/" (lower case), for every
+# directory in refresh.toml docsDirs. "/docs/" lists every docs directory's files.
+[content]
+mainSelector = "main"
+
+[content.sources]
+"/" = ["README.md"]
+"/docs/" = ["docs/*.md", "docs/design/*.md", "docs/compat/*.md"]
+"/docs/design/" = ["docs/DESIGN.md"]
+"/docs/compat/" = ["docs/COMPAT.md"]
+"/docs/design/01-interface/" = ["docs/design/01-interface.md"]
+"/docs/design/02-architecture/" = ["docs/design/02-architecture.md"]
+"/docs/design/03-speed/" = ["docs/design/03-speed.md"]
+"/docs/design/05-proof/" = ["docs/design/05-proof.md"]
+"/docs/design/06-bench/" = ["docs/design/06-bench.md"]
+"/docs/design/consulted/" = ["docs/design/consulted.md"]
+"/docs/design/resample-residuals/" = ["docs/design/resample-residuals.md"]
+"/docs/compat/app-image/" = ["docs/compat/app-image.md"]
+"/docs/compat/ops-1/" = ["docs/compat/ops-1.md"]
+"/docs/compat/ops-2/" = ["docs/compat/ops-2.md"]
+"/docs/compat/ops-3/" = ["docs/compat/ops-3.md"]
+
+# Cloudflare injects the Web Analytics beacon on avarok.net; admit it in the CSP instead of failing
+# on it (the choice geo.avarok.net makes on the same zone).
+[analytics]
+cloudflareWebAnalytics = true
+
+[llms]
+summary = "swath is a pure-Rust image-processing library and a drop-in for the libvips crate 2.3 (thumbnail, resize, crop, rotate, blur, sharpen, colour, JPEG/PNG/WebP), behaving like libvips 8.19 with no C library. With default threads on an Apple M3 Max its 400 px thumbnails of 12-24-megapixel camera JPEGs are 3.9x-6.3x faster than libvips; on one thread libvips is faster. MIT OR Apache-2.0, no unsafe."
+
+[[llms.sections]]
+title = "Project"
+routes = ["/"]
+
+[[llms.sections]]
+title = "Docs"
+routes = ["/docs/", "/docs/design/", "/docs/design/**", "/docs/compat/", "/docs/compat/**"]

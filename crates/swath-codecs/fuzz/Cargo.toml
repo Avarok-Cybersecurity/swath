@@ -1,0 +1,30 @@
+[package]
+name = "swath-codecs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+swath-codecs = { path = ".." }
+
+# Not a member of the swath workspace: built only by `cargo fuzz`.
+[workspace]
+
+[[bin]]
+name = "png_load"
+path = "fuzz_targets/png_load.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "webp_load"
+path = "fuzz_targets/webp_load.rs"
+test = false
+doc = false
+bench = false

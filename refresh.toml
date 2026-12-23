@@ -1,0 +1,87 @@
+# site/build.mjs reads this file (GeoHarness does not). Values the template cannot derive.
+manifest = "crates/swath/Cargo.toml"
+contact = "contact@avarok.net"
+docsDirs = ["docs", "docs/design", "docs/compat"]
+docsDescription = "The {name} documentation: function-by-function compatibility with the {replaces.name} crate {replaces.version}, design notes, the proof plan and the benchmark method."
+homeCards = ["How it works", "What this does not prove"]
+
+[replaces]
+name = "libvips"
+version = "2.3.0"
+license = "MIT bindings over the LGPL-2.1-or-later libvips 8.19"
+
+[software]
+programmingLanguage = ["Rust", "WebAssembly"]
+applicationSubCategory = "Rust library"
+
+[accent]
+light = "#0e7490"
+dark = "#22d3ee"
+
+[hero]
+headline = "A drop-in for the {replaces.name} crate. Thumbnails up to {stat1} faster."
+lede = "Thumbnails, resizing, blur, sharpen and JPEG, PNG and WebP in pure Rust, under the same VipsApp, VipsImage and ops paths and signatures as the libvips crate 2.3, behaving like libvips 8.19. No C library to install. MIT OR Apache-2.0, no unsafe."
+actions = [
+  { label = "Get started", href = "/#quick-start" },
+  { label = "See the benchmarks", href = "/#benchmarks" },
+]
+migration = [
+  "# Cargo.toml: migrating is one line",
+  " [dependencies]",
+  "- libvips = \"2.3\"",
+  "+ libvips = { package = \"swath\", version = \"0.1\" }",
+]
+
+[[stats]]
+label = "faster thumbnails vs libvips"
+sub = "{ours} vs {theirs} · 400 px box · 20 MP JPEG · default threads"
+from = { file = "bench/results/2026-12-23-apple-m3-max.jsonl", key = "contender", where = { workload = "thumbnail-400", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
+
+[[stats]]
+label = "faster on libvips' own benchmark"
+sub = "{ours} vs {theirs} · crop, shrink, sharpen, save · 20 MP JPEG"
+from = { file = "bench/results/2026-12-23-apple-m3-max.jsonl", key = "contender", where = { workload = "vips-bench", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
+
+[[stats]]
+label = "faster than fast_image_resize + image"
+sub = "{ours} vs {theirs} · 400 px thumbnail · 20 MP JPEG"
+from = { file = "bench/results/2026-12-23-apple-m3-max.jsonl", key = "contender", where = { workload = "thumbnail-400", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "fast_image_resize", better = "lower" }
+
+[bench]
+file = "bench/results/2026-12-23-apple-m3-max.jsonl"
+key = "contender"
+where = { workload = "thumbnail-400", fixture = "car-5472" }
+metric = "ms"
+title = "400 px thumbnail of a 5472×3648 JPEG, then JPEG Q75"
+caption = "Each bar is the median of 5 fresh processes, each the median of 5 timed runs, on an {cpu} with default threads. Raw data is committed; the chart is generated from it."
+unit = "milliseconds per image, lower is better"
+rows = [
+  { match = "swath", label = "swath 0.1.0", ours = true },
+  { match = "libvips", label = "libvips 8.19.0", ours = false },
+  { match = "fast_image_resize", label = "fast_image_resize 6.2 + image", ours = false },
+  { match = "image", label = "image 0.25", ours = false },
+]
+
+[[nav]]
+label = "Docs"
+href = "/docs/"
+
+[[nav]]
+label = "Benchmarks"
+href = "/#benchmarks"
+
+[[nav]]
+label = "Compatibility"
+href = "/docs/compat/"
+
+[[nav]]
+label = "API"
+href = "{apiDocs}"
+
+[[nav]]
+label = "GitHub"
+href = "{repo}"
+
+[[nav]]
+label = "crates.io"
+href = "{registry}"

@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+type: software
+title: "swath"
+abstract: >-
+  Pure-Rust image processing with the API of the libvips crate 2.3 and the behaviour of
+  libvips 8.19: thumbnails with shrink-on-load, resize with libvips' kernels, crop, rotate,
+  blur, sharpen, convolution, colour conversion, and JPEG, PNG and WebP in and out. One JPEG is
+  decoded on every core by speculative parallel Huffman decoding. No unsafe code; the core and
+  the JPEG codec are no_std plus alloc.
+authors:
+  - family-names: "Braun"
+    given-names: "Thomas"
+version: "0.1.0"
+date-released: "2026-12-23"
+license: "MIT OR Apache-2.0"
+repository-code: "https://github.com/Avarok-Cybersecurity/swath"
+url: "https://swath.avarok.net"
+keywords:
+  - "image-processing"
+  - "thumbnail"
+  - "resize"
+  - "jpeg"
+  - "libvips"
+  - "rust"
+  - "webassembly"
