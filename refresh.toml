@@ -19,7 +19,7 @@ light = "#0e7490"
 dark = "#22d3ee"
 
 [hero]
-headline = "A drop-in for the {replaces.name} crate. Thumbnails {stat1} faster."
+headline = "A drop-in for the {replaces.name} crate. Thumbnails up to {stat1} faster."
 lede = "Thumbnails, resizing, blur, sharpen and JPEG, PNG and WebP in pure Rust, under the same VipsApp, VipsImage and ops paths and signatures as the libvips crate 2.3, behaving like libvips 8.19. No C library to install. MIT OR Apache-2.0, no unsafe."
 actions = [
   { label = "Get started", href = "/#quick-start" },

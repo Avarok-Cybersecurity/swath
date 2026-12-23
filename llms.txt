@@ -1,6 +1,6 @@
 # swath
 
-> swath is a pure-Rust image-processing library and a drop-in for the libvips crate 2.3 (the
+> swath is a pure-Rust image-processing library, an alternative to libvips with no C dependency, and a drop-in for the libvips crate 2.3 (the
 > Rust binding of libvips) for its thumbnail and resize pipeline: the same VipsApp, VipsImage
 > and ops::* paths, signatures, option structs and error texts, behaving like libvips 8.19,
 > with no C library to install. It decodes one JPEG on every core by speculative parallel
@@ -11,6 +11,7 @@ Version: 0.1.0 (not yet published)
 License: MIT OR Apache-2.0
 Repository: https://github.com/Avarok-Cybersecurity/swath
 Website: https://swath.avarok.net
+docs.rs: https://docs.rs/swath
 Published by: Avarok Cybersecurity (https://github.com/Avarok-Cybersecurity)
 Rust: 1.85 or newer; swath-core and swath-jpeg are no_std + alloc; builds for wasm32-unknown-unknown
 
@@ -29,7 +30,7 @@ https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/COMPAT.md
 
 ## Speed (Apple M3 Max, 16 cores, median of 5 processes, default threads)
 
-- 400 px thumbnail of a 20-megapixel JPEG: 3.9x-6.3x faster than libvips 8.19, 5.4x-8.0x
+- 400 px thumbnail of a 12-24-megapixel camera JPEG: 3.9x-6.3x faster than libvips 8.19, 5.4x-8.0x
   faster than fast_image_resize 6.2 with image 0.25.
 - libvips' own benchmark shape (crop, 10% shrink, 3x3 sharpen, JPEG save): 2.5x-3.2x faster
   than libvips.

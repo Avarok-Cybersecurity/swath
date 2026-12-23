@@ -79,7 +79,7 @@ mainSelector = "main"
 cloudflareWebAnalytics = true
 
 [llms]
-summary = "swath is a pure-Rust image-processing library and a drop-in for the libvips crate 2.3 (thumbnail, resize, crop, rotate, blur, sharpen, colour, JPEG/PNG/WebP), behaving like libvips 8.19 with no C library. With default threads on an Apple M3 Max its 400 px thumbnails of 20-megapixel JPEGs are 3.9x-6.3x faster than libvips; on one thread libvips is faster. MIT OR Apache-2.0, no unsafe."
+summary = "swath is a pure-Rust image-processing library and a drop-in for the libvips crate 2.3 (thumbnail, resize, crop, rotate, blur, sharpen, colour, JPEG/PNG/WebP), behaving like libvips 8.19 with no C library. With default threads on an Apple M3 Max its 400 px thumbnails of 12-24-megapixel camera JPEGs are 3.9x-6.3x faster than libvips; on one thread libvips is faster. MIT OR Apache-2.0, no unsafe."
 
 [[llms.sections]]
 title = "Project"

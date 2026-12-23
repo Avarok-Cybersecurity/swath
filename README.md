@@ -7,7 +7,7 @@ alt="swath" height="72">
 
 # swath
 
-**A drop-in for the `libvips` crate 2.3: thumbnails, resizing and JPEG/PNG/WebP in pure Rust.**
+**A pure-Rust alternative to libvips: a drop-in for the libvips crate 2.3 for thumbnails, resizing and JPEG/PNG/WebP, with no C dependency.**
 
 The same `VipsApp`, `VipsImage` and `ops::*` paths, names, signatures, option structs and error texts as the `libvips`
 crate for its thumbnail and resize pipeline, behaving like libvips 8.19, with no C library to install. MIT OR
@@ -18,8 +18,8 @@ Apache-2.0, no `unsafe`.
 [![CI](https://img.shields.io/github/actions/workflow/status/Avarok-Cybersecurity/swath/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/Avarok-Cybersecurity/swath/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square)](#license)
 [![MSRV](https://img.shields.io/badge/MSRV-1.85-6E59A5?style=flat-square)](#compatibility)
-[![drop-in](https://img.shields.io/badge/libvips%20crate-2.3%20API-0e7490?style=flat-square)](docs/COMPAT.md)
-[![speed](https://img.shields.io/badge/thumbnails-up%20to%206.3%C3%97%20faster%20than%20libvips-0e7490?style=flat-square)](#benchmarks)
+[![drop-in](https://img.shields.io/badge/libvips%20differential-suite%20passing-0e7490?style=flat-square)](docs/design/05-proof.md)
+[![speed](https://img.shields.io/badge/multi--core%20thumbnails-up%20to%206.3%C3%97%20faster%20than%20libvips-0e7490?style=flat-square)](#benchmarks)
 
 [Quick start](#quick-start) · [Migrating from the libvips crate](#migrating-from-the-libvips-crate) ·
 [Benchmarks](#benchmarks) · [Limits](#what-this-does-not-prove) · [FAQ](#questions-people-ask) · Website:
@@ -41,7 +41,7 @@ libraries, links dynamically in practice (it is LGPL-2.1-or-later), gives `!Send
 `wasm32-unknown-unknown`. swath is an independent implementation, written from a behavioural specification and the
 ITU-T T.81, PNG and WebP standards, with none of those constraints.
 
-**How fast.** With default threads on an Apple M3 Max, a 400 px thumbnail of a 20-megapixel JPEG is **3.9×–6.3×
+**How fast.** With default threads on an Apple M3 Max, a 400 px thumbnail of a 12–24-megapixel camera JPEG is **3.9×–6.3×
 faster than libvips 8.19** and 5.4×–8.0× faster than `fast_image_resize` 6.2 with `image`; libvips' own benchmark
 shape (crop, shrink, sharpen, save) is 2.5×–3.2× faster. The speed comes from decoding one JPEG on every core
 (speculative parallel Huffman decoding), downscaling in the DCT domain, and encoding in parallel segments. **On one
@@ -223,8 +223,11 @@ links no C library, and depends on no copyleft crate, so static linking places n
 **How do I migrate from the libvips crate?** Change `libvips = "2.3"` to `libvips = { package = "swath", version =
 "0.1" }` in Cargo.toml. Code that uses operations outside swath's 76 will not compile; COMPAT lists them.
 
-**Is it a replacement for sharp?** Not yet: swath has no JavaScript API. Its wasm build runs in browsers;
+**Is it a Rust alternative to sharp (Node.js)?** Not yet: swath has no JavaScript API. Its wasm build runs in browsers;
 the reasons for starting with Rust are in [docs/design/01-interface.md](docs/design/01-interface.md).
+
+**Does it run in WebAssembly?** Yes. The whole library builds for `wasm32-unknown-unknown` with no C toolchain
+(`cargo build -p swath --target wasm32-unknown-unknown`); on that target it runs on the calling thread.
 
 **Does it handle HEIC?** No. For HEIC/HEIF decoding in pure Rust see [heic-rs](https://github.com/tbraun96/heic-rs).
 

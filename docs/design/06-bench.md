@@ -1,7 +1,7 @@
-# 5. Benchmark method
+# 6. Benchmark method
 
-Rules: references/benchmarks shape as used by the sibling projects; numbers in the README, the
-site and every post are generated from the committed JSON Lines, never typed.
+How swath, libvips, fast_image_resize and image are timed on the same JPEG workloads. Numbers in the
+README, the site and every post are generated from the committed JSON Lines, never typed.
 
 ## Contenders (pinned)
 

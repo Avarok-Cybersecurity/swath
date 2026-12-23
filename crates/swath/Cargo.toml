@@ -1,6 +1,6 @@
 [package]
 name = "swath"
-description = "Pure-Rust image processing with the API of the `libvips` crate: thumbnail, resize, JPEG/PNG/WebP, no C toolchain, no unsafe."
+description = "Pure-Rust drop-in for the libvips crate 2.3: thumbnail, resize, crop, blur, sharpen, JPEG/PNG/WebP, behaving like libvips 8.19. No C library, no unsafe, builds for wasm32."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,8 +11,8 @@ homepage.workspace = true
 documentation = "https://docs.rs/swath"
 readme = "../../README.md"
 include = ["src/**/*.rs", "Cargo.toml"]
-keywords = ["image", "thumbnail", "resize", "libvips", "jpeg"]
-categories = ["multimedia::images"]
+keywords = ["libvips", "thumbnail", "resize", "jpeg", "wasm"]
+categories = ["multimedia::images", "multimedia::encoding", "wasm"]
 
 [lints]
 workspace = true
