@@ -1,0 +1,41 @@
+name: Bug report
+description: A wrong result, a panic, a behaviour difference from libvips, or a slowdown.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal program
+      description: The shortest `main` or test that shows it.
+      render: rust
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input image
+      description: Attach it (only if you may share it) or say how to generate it.
+  - type: input
+    id: version
+    attributes:
+      label: swath version or commit
+    validations:
+      required: true
+  - type: input
+    id: rustc
+    attributes:
+      label: rustc --version and target (e.g. aarch64-apple-darwin, wasm32-unknown-unknown)
+    validations:
+      required: true
+  - type: textarea
+    id: compat
+    attributes:
+      label: What libvips does (if known)
+      description: The `vips` command line and its output, if this is a compatibility difference.

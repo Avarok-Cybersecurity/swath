@@ -1,0 +1,10 @@
+[
+{"name": "jpegsave_auto_subsample", "command": "vips jpegsave in.v out.jpg --Q <q>; vipsheader -f jpeg-chroma-subsample out.jpg", "input": "400x300 uchar sRGB", "result": {"1": "4:2:0", "50": "4:2:0", "75": "4:2:0", "89": "4:2:0", "90": "4:4:4", "91": "4:4:4", "100": "4:4:4"}},
+{"name": "jpegsave_subsample_forced", "result": {"Q95 --subsample-mode on": "4:2:0", "Q50 --subsample-mode off": "4:4:4"}},
+{"name": "jpegsave_interlace", "command": "vips jpegsave in.v out.jpg --interlace", "result": {"jpeg-multiscan": 1}},
+{"name": "jpegsave_keep_none_markers", "result": "file starts FFD8 FFDB (no APP0/APP1)"},
+{"name": "jpegsave_default_markers", "result": "file starts FFD8 FFE1 'Exif' (186-byte EXIF, no JFIF APP0)"},
+{"name": "pngsave_bitdepth", "result": {"ushort rgb16, no option": "16-bit", "ushort srgb, no option": "8-bit", "--bitdepth 8": "8-bit", "--bitdepth 4 on RGB": "palette, bits-per-sample 4"}},
+{"name": "autorot_corners", "input": "60x40 JPEG: TL yellow, TR green, BL red, BR black; EXIF orientation n", "command": "vips autorot in.jpg out.v", "result": {"1": "YG/RK 60x40", "2": "GY/KR 60x40", "3": "KR/GY 60x40", "4": "RK/YG 60x40", "5": "YR/GK 40x60", "6": "RY/KG 40x60", "7": "KG/RY 40x60", "8": "GK/YR 40x60"}, "note": "corners listed TL TR / BL BR; output orientation tag = 1; thumbnail gives the same, thumbnail --no-rotate leaves pixels and tag unchanged"},
+{"name": "jpegload_shrink_size", "input": "1001x667 JPEG", "result": {"shrink 2": "500x333", "shrink 4": "250x166", "shrink 8": "125x83"}}
+]

@@ -1,0 +1,8 @@
+{
+  "name": "swath",
+  "accent": { "light": "#0e7490", "dark": "#22d3ee" },
+  "mark": {
+    "light": { "tile": "#6E59A5", "band": "#0e7490" },
+    "dark": { "tile": "#9B87F5", "band": "#22d3ee" }
+  }
+}
