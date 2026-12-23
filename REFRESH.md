@@ -56,3 +56,20 @@ Spec agent (separate Opus agent, clean-room.md §2 brief) finished; its files ar
   speculative parallel Huffman decoding + DCT-domain downscaling + segment-parallel encoding.
   Early honesty: ≥2× over libvips natively is plausible for single-image latency on a multi-core
   machine, NOT for batch throughput with all cores busy; the README will say so.
+
+## Early in-process probe (2026-12-23 11:40, M3 Max, load ~6; bench/ harness, 3 samples each, car-5472.jpg)
+| contender | thumbnail-400 (ms) | vips-bench shape, JPEG (ms) |
+|---|---|---|
+| libvips 8.19.0 via libvips crate 2.3.0 | 62–63 | 109–110 |
+| fast_image_resize 6.2 (rayon) + image 0.25 codecs | 79–80 | 331–338 |
+| image 0.25 (Lanczos3 / Triangle) | 194 | 528 |
+The next pure-Rust option is only ~1.25× behind libvips on thumbnails, so the fallback claim
+would need the same mechanisms as the native one. Target from 03-speed.md: thumbnail ≤ 25 ms
+(≥ 2.5× libvips), vips-bench ≤ 50 ms (≥ 2×).
+
+## Phase 4 — implementation agents (clean side), launched 2026-12-23 11:20–11:30
+All Opus, all briefed with the clean-room rules (common brief in the run's scratchpad, quoted in
+each prompt): jpeg-dec (crates/swath-jpeg/src/dec), jpeg-enc (src/enc), resample
+(swath-core/src/resample), ops (swath-core/src/ops + colour), codecs (crates/swath-codecs: png +
+image-webp), facade (crates/swath + COMPAT). None may open libvips/wasm-vips/sharp/libvips-crate
+source. The coordinator (this agent) wrote swath-core's image/exec/error foundation and bench/.
