@@ -112,7 +112,7 @@ fn conv_divides_by_the_mask_scale_and_adds_its_offset() {
 
 #[test]
 fn the_bench_sharpen_matches_vips_conv() {
-    let mask_path = file("mask.con", BENCH_MASK);
+    let mask_path = file("sharpen-mask.con", BENCH_MASK);
     let img = ramp();
     let mask = VipsImage::new_from_file(&mask_path).unwrap();
     let ours = ops::conv_with_opts(

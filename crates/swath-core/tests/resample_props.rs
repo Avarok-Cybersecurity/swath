@@ -119,3 +119,29 @@ fn bad_parameters_are_errors_not_panics() {
     let e = resize(&tall, &opts(0.1, 0.1, 0, 2.0), &Sequential).unwrap_err();
     assert_eq!(e.to_string(), "subsample: parameter yfac not set");
 }
+
+/// CI proptest counterexample: one output reading a window far wider than the 3 inputs.
+/// Reference: `vips black t.v 3 3 --bands 3 && vips linear t.v c.v 1 187 --uchar &&
+/// vips resize c.v o.v 0.05080474895208619 --kernel lanczos3 --gap 2` gives 1×1, 187 187 187
+/// (same with `--gap 0`).
+#[test]
+fn constant_uchar_survives_a_window_wider_than_the_image() {
+    let img = image_of(3, 3, 3, BandFormat::Uchar, &[187.0; 27]);
+    let s = 0.05080474895208619;
+    for gap in [2.0, 0.0] {
+        let out = resize(&img, &opts(s, s, 5, gap), &Reverse).unwrap();
+        assert_eq!(samples(&out), [187.0; 3], "gap {gap}");
+    }
+}
+
+/// A 1-sample axis shrinks by 1, which is the identity, not a pass through 12-bit weights.
+/// Reference: `vips resize` of a 1×1 ushort 48059 at 0.02 with `--kernel mitchell` keeps 48059
+/// for `--gap 0` and `--gap 2`.
+#[test]
+fn one_sample_axes_are_kept_as_they_are() {
+    let img = image_of(1, 1, 1, BandFormat::Ushort, &[48059.0]);
+    for gap in [0.0, 2.0] {
+        let out = resize(&img, &opts(0.02, 0.02, 3, gap), &Reverse).unwrap();
+        assert_eq!(samples(&out), [48059.0], "gap {gap}");
+    }
+}

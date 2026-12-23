@@ -29,7 +29,7 @@ Apache-2.0, no `unsafe`.
 
 ---
 
-**Status.** Version 0.1.0, not yet on crates.io.
+**Status.** Version 0.1.0, released 2026-12-23 on [crates.io](https://crates.io/crates/swath).
 
 **What it is.** swath is an image-processing library for Rust: thumbnails, resize/reduce/shrink with libvips' eight
 kernels, crop, embed, rotate, Gaussian blur, sharpen, convolution, colour-space conversion, and JPEG, PNG and WebP in
