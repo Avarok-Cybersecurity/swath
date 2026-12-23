@@ -1,0 +1,24 @@
+[package]
+name = "swath-jpeg-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+swath-core = { path = "../../swath-core" }
+swath-jpeg = { path = ".." }
+
+# Not a member of the swath workspace: built only by `cargo fuzz`.
+[workspace]
+
+[[bin]]
+name = "jpeg_decode"
+path = "fuzz_targets/jpeg_decode.rs"
+test = false
+doc = false
+bench = false

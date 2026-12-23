@@ -1,0 +1,37 @@
+swath is an independent implementation of an image-processing library: JPEG decoding and
+encoding, resampling (resize, reduce, shrink, thumbnail), convolution, sharpening, colour
+conversion and geometry. It was written from a clean-room behavioural specification
+(docs/spec/) and from the published standards and literature:
+
+  * ITU-T T.81 | ISO/IEC 10918-1, Digital compression and coding of continuous-tone still
+    images (JPEG), and the JFIF 1.02 file format
+  * Adobe APP14 marker conventions; EXIF 2.3 (orientation and resolution tags)
+  * W3C Portable Network Graphics (PNG) Specification; RFC 9649 (WebP)
+  * IEC 61966-2-1 (sRGB); CIE 15 (CIE L*a*b*, XYZ, D65)
+  * Keys, "Cubic convolution interpolation for digital image processing" (1981);
+    Mitchell and Netravali, "Reconstruction filters in computer graphics" (1988)
+  * Arai, Agui and Nakajima, "A fast DCT-SQ scheme for images" (1988)
+  * Klein and Wiseman, "Parallel Huffman decoding with applications to JPEG files" (2003);
+    Weißenberger and Schmidt, "Massively parallel Huffman decoding on GPUs" (2018)
+
+Its public API is compatible with the `libvips` crate 2.3.0 (MIT), and its behaviour follows
+libvips 8.19.0, which is licensed under LGPL-2.1-or-later. No code, comments, tests or
+documentation text was taken from libvips, wasm-vips, sharp's native code, the `libvips`
+crate's source, vips-bench, or any other copyleft project. The specification was written by a
+separate author from libvips' public documentation, the `libvips` crate's published API
+signatures, changelogs and issues, and black-box runs of the `vips` command-line tool; the
+implementers worked from that specification and the standards only and never read libvips'
+source. The `vips` and `cjpeg` command-line tools are run as black-box oracles in tests.
+
+Permissive projects consulted for their public APIs (ideas only, no code copied), and used as
+dependencies: png (MIT OR Apache-2.0), image-webp (MIT OR Apache-2.0), flate2 (MIT OR
+Apache-2.0) with zlib-rs (Zlib). fast_image_resize (MIT OR Apache-2.0), image (MIT OR
+Apache-2.0), zune-jpeg, jpeg-decoder and jpeg-encoder are development-only benchmark
+yardsticks; the `libvips` crate is a benchmark contender in bench/ only. None of these is part
+of any published build except the listed dependencies.
+
+This licence grants no patent licence for any image or compression standard.
+
+The brand assets under assets/ are swath's own. The benchmark photographs are CC0 works from
+Wikimedia Commons, listed with their authors in bench/fixtures.json; they are fetched at
+benchmark time and not redistributed.

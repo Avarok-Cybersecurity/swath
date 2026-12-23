@@ -1,0 +1,26 @@
+[package]
+name = "swath-codecs"
+description = "PNG and WebP load/save and format sniffing for swath, on pure-Rust permissive codecs. No unsafe, no I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["image", "png", "webp", "codec", "libvips"]
+categories = ["multimedia::images", "multimedia::encoding"]
+
+[lints]
+workspace = true
+
+[dependencies]
+swath-core = { path = "../swath-core", version = "0.1.0" }
+png = "0.18.1"
+image-webp = "0.2.5"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+simd-adler32 = "0.3"
+
+[dev-dependencies]
+proptest = "1"
+jpeg-decoder = "0.3"

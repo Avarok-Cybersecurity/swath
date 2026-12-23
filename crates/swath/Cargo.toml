@@ -1,0 +1,25 @@
+[package]
+name = "swath"
+description = "Pure-Rust image processing with the API of the `libvips` crate: thumbnail, resize, JPEG/PNG/WebP, no C toolchain, no unsafe."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords = ["image", "thumbnail", "resize", "libvips", "jpeg"]
+categories = ["multimedia::images"]
+
+[lints]
+workspace = true
+
+[dependencies]
+swath-core = { path = "../swath-core", version = "0.1.0" }
+swath-jpeg = { path = "../swath-jpeg", version = "0.1.0" }
+swath-codecs = { path = "../swath-codecs", version = "0.1.0" }
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+serde_json = "1"

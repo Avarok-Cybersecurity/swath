@@ -4,27 +4,16 @@ use std::sync::OnceLock;
 use libvips::ops::{self, ConvOptions, Kernel, Precision, ReduceOptions};
 use libvips::{VipsApp, VipsImage};
 
-use crate::workloads::{Job, CROP, MASK, MASK_SCALE, SHRINK};
+use crate::workloads::{Job, CROP, SHRINK};
 
 fn app() -> &'static VipsApp {
     static APP: OnceLock<VipsApp> = OnceLock::new();
     APP.get_or_init(|| VipsApp::new("swath-bench", false).expect("libvips init"))
 }
 
-fn mask_path() -> String {
-    let rows: Vec<String> = MASK
-        .chunks(3)
-        .map(|r| r.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(" "))
-        .collect();
-    let text = format!("3 3 {MASK_SCALE} 0\n{}\n", rows.join("\n"));
-    let path = std::env::temp_dir().join(format!("swath-bench-{}.con", std::process::id()));
-    std::fs::write(&path, text).expect("write mask");
-    path.to_string_lossy().into_owned()
-}
-
 thread_local! {
     // VipsImage is !Send, so the mask lives per thread; the benchmark is single-threaded.
-    static MASK_IMAGE: VipsImage = VipsImage::new_from_file(&mask_path()).expect("load mask");
+    static MASK_IMAGE: VipsImage = VipsImage::new_from_file(&super::mask_file()).expect("load mask");
 }
 
 /// Runs `job` with libvips.
