@@ -226,8 +226,9 @@ links no C library, and depends on no copyleft crate, so static linking places n
 **Is it a Rust alternative to sharp (Node.js)?** Not yet: swath has no JavaScript API. Its wasm build runs in browsers;
 the reasons for starting with Rust are in [docs/design/01-interface.md](docs/design/01-interface.md).
 
-**Does it run in WebAssembly?** Yes. The whole library builds for `wasm32-unknown-unknown` with no C toolchain
-(`cargo build -p swath --target wasm32-unknown-unknown`); on that target it runs on the calling thread.
+**Does it run in WebAssembly?** Yes: it builds for `wasm32-unknown-unknown` with no C toolchain and runs on the
+calling thread there ([`wasm/`](wasm)). In Chromium it starts faster than wasm-vips and downloads less, but once warm it
+is slightly slower, because the multi-core decode is not available; [bench/browser](bench/browser) has the numbers.
 
 **Does it handle HEIC?** No. For HEIC/HEIF decoding in pure Rust see [heic-rs](https://github.com/tbraun96/heic-rs).
 

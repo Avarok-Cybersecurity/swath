@@ -1,0 +1,25 @@
+# The browser build of swath: a thin wasm-bindgen wrapper that bench/browser/ (and the site's live
+# demo, if there is one) load. Not published; nothing here reaches the crate's users.
+[package]
+name = "swath-wasm"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# Its own workspace, so the repository's workspace does not try to adopt it.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+swath = { path = "../crates/swath" }
+wasm-bindgen = "=0.2.129"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

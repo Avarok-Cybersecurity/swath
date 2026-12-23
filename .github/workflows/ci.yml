@@ -92,7 +92,7 @@ jobs:
       - run: cargo build -p swath-core -p swath-jpeg --target ${{ matrix.target }}
       # swath-codecs and the facade use std; they still build for the browser.
       - if: matrix.target == 'wasm32-unknown-unknown'
-        run: cargo build -p swath-codecs --target ${{ matrix.target }}
+        run: cargo build -p swath-codecs -p swath --target ${{ matrix.target }}
 
   msrv:
     name: MSRV 1.85
