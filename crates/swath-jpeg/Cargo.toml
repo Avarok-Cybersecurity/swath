@@ -19,6 +19,8 @@ workspace = true
 
 [dependencies]
 swath-core = { path = "../swath-core", version = "0.1.0" }
+# Portable SIMD without unsafe in this crate; exact pin: 0.7.33 is the last release on MSRV 1.85.
+wide = { version = "=0.7.33", default-features = false }
 
 [dev-dependencies]
 proptest = "1"

@@ -25,9 +25,30 @@ fn reference(s: &[[i16; 8]; 8]) -> [[f64; 8]; 8] {
     })
 }
 
-/// The butterfly on one line of 8 values, in lane 0.
+/// The IJG 1-D pass on one line, in 32-bit arithmetic, before rounding (outputs × 2^13).
 fn column(d: &[i32; 8]) -> [i32; 8] {
-    butterfly(|k| d[k])
+    let c = i32::from;
+    let (t0, t7) = (d[0] + d[7], d[0] - d[7]);
+    let (t1, t6) = (d[1] + d[6], d[1] - d[6]);
+    let (t2, t5) = (d[2] + d[5], d[2] - d[5]);
+    let (t3, t4) = (d[3] + d[4], d[3] - d[4]);
+    let (t10, t13, t11, t12) = (t0 + t3, t0 - t3, t1 + t2, t1 - t2);
+    let z1 = (t12 + t13) * c(C0_541);
+    let z5 = (t4 + t5 + t6 + t7) * c(C1_175);
+    let o1 = -(t4 + t7) * c(C0_899);
+    let o2 = -(t5 + t6) * c(C2_562);
+    let o3 = -(t4 + t6) * c(C1_961) + z5;
+    let o4 = -(t5 + t7) * c(C0_390) + z5;
+    [
+        (t10 + t11) << 13,
+        t7 * c(C1_501) + o1 + o4,
+        z1 + t13 * c(C0_765),
+        t6 * c(C3_072) + o2 + o3,
+        (t10 - t11) << 13,
+        t5 * c(C2_053) + o2 + o4,
+        z1 - t12 * c(C1_847),
+        t4 * c(C0_298) + o1 + o3,
+    ]
 }
 
 /// The IJG method written out directly: the butterfly on every row, rounded, then on every
@@ -65,7 +86,20 @@ fn blocks() -> impl Iterator<Item = [[i16; 8]; 8]> {
             })
         })
     });
-    fixed.into_iter().chain(random)
+    // Only the extremes: the largest intermediates, where a 16-bit lane would overflow first.
+    let extremes = (0..300).map(move |_| {
+        core::array::from_fn(|_| {
+            core::array::from_fn(|_| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                if seed >> 31 == 0 {
+                    -128
+                } else {
+                    127
+                }
+            })
+        })
+    });
+    fixed.into_iter().chain(random).chain(extremes)
 }
 
 #[test]

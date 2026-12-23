@@ -1,5 +1,7 @@
 //! Huffman coding of one scan (T.81 F.1.2): DC differences and AC run/size symbols, delivered
 //! to a [`Sink`] that either writes codes or counts symbols for optimal tables.
+use wide::{i16x8, CmpEq};
+
 use crate::tables;
 
 use super::bits::Bits;
@@ -71,9 +73,8 @@ fn extra_bits(v: i32) -> u32 {
 
 /// Codes one block; `pred` is the component's DC predictor and is updated.
 ///
-/// The categories and extra bits of all 63 AC terms, and the mask of the non-zero ones, are
-/// computed first in loops without branches (they vectorise); the serial part then visits
-/// only the non-zero terms.
+/// The mask of the non-zero AC terms is found first, eight terms per vector compare; the
+/// serial part then visits only the non-zero terms.
 #[inline(always)]
 pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i16) {
     let dc = i32::from(blk[0]);
@@ -82,15 +83,11 @@ pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i
     let s = category(diff);
     sink.sym(2 * set, s as u8, extra_bits(diff), s);
 
-    let mut cat = [0u8; 64];
-    let mut extra = [0u16; 64];
-    for ((c, e), &v) in cat.iter_mut().zip(&mut extra).zip(blk) {
-        *c = (16 - v.unsigned_abs().leading_zeros()) as u8;
-        *e = (v + (v >> 15)) as u16;
-    }
     let mut nz: u64 = 0;
-    for (k, &c) in cat.iter().enumerate() {
-        nz |= u64::from(c != 0) << k;
+    for (g, eight) in blk.chunks_exact(8).enumerate() {
+        let v = i16x8::new(eight.try_into().unwrap_or([0; 8]));
+        let zero = i16x8::cmp_eq(v, i16x8::ZERO).move_mask() as u64;
+        nz |= (!zero & 0xFF) << (8 * g);
     }
     nz &= !1;
 
@@ -103,13 +100,9 @@ pub(crate) fn block<S: Sink>(sink: &mut S, set: usize, blk: &Block, pred: &mut i
             sink.sym(2 * set + 1, 0xF0, 0, 0);
             run -= 16;
         }
-        let s = u32::from(cat[k as usize]);
-        sink.sym(
-            2 * set + 1,
-            ((run << 4) | s) as u8,
-            u32::from(extra[k as usize]),
-            s,
-        );
+        let v = i32::from(blk[k as usize]);
+        let s = category(v);
+        sink.sym(2 * set + 1, ((run << 4) | s) as u8, extra_bits(v), s);
         last = k;
     }
     if last != 63 {
