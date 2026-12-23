@@ -1,6 +1,6 @@
 // Runs every benchmark cell as five cold processes in random order and writes one JSON line per
 // cell to bench/results/<run>.jsonl. Usage:
-//   node bench/drive.mjs <run-name> [--threads=1] [--inputs=jpeg,png]
+//   node bench/drive.mjs <run-name> [--threads=1] [--inputs=jpeg,png] [--contenders=swath,libvips]
 // Every fixture is run from its JPEG and from the PNG derived from it; a PNG cell's fixture is
 // "<id>-png" (so JPEG-only charts never see it) and every line says its "input".
 // Needs bench/fixtures (node bench/fetch-fixtures.mjs, then node bench/make-png-fixtures.mjs)
@@ -15,7 +15,7 @@ const ROOT = new URL('../', import.meta.url);
 const BIN = new URL('target/bench/release/swath-bench', ROOT).pathname;
 const PROCESSES = 5;
 const ITERATIONS = 5;
-const CONTENDERS = ['swath', 'libvips', 'fast_image_resize', 'image'];
+const ALL_CONTENDERS = ['swath', 'libvips', 'fast_image_resize', 'image'];
 const WORKLOADS = ['thumbnail-400', 'vips-bench', 'transcode'];
 
 const [run, ...flags] = process.argv.slice(2);
@@ -23,6 +23,8 @@ if (!run) throw new Error('usage: node bench/drive.mjs <run-name> [--threads=1]'
 const threadsFlag = flags.find((f) => f.startsWith('--threads='));
 const threads = threadsFlag ? Number(threadsFlag.split('=')[1]) : null;
 const inputs = (flags.find((f) => f.startsWith('--inputs='))?.split('=')[1] ?? 'jpeg,png').split(',');
+const CONTENDERS = (flags.find((f) => f.startsWith('--contenders='))?.split('=')[1] ?? ALL_CONTENDERS.join(',')).split(',');
+for (const c of CONTENDERS) if (!ALL_CONTENDERS.includes(c)) throw new Error(`unknown contender ${c}`);
 const INPUTS = {
   jpeg: (f) => ({ fixture: f.id, file: f.file }),
   png: (f) => ({ fixture: `${f.id}-png`, file: f.png.file }),
