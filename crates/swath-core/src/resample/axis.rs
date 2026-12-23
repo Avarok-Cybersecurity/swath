@@ -154,11 +154,19 @@ pub(crate) fn resize_axis(
     if scale > 1.0 {
         return upscale_axis(n, m, scale, kernel.for_upscale(), prec);
     }
-    let s_total = if scale > 0.0 {
-        1.0 / scale
-    } else {
-        n as f64 / m as f64
+    // Outside nearest the shrink never exceeds the axis length, so scale 0 and any scale below
+    // 1/n reduce by n (black-box, VIPS_INFO: 3 px at 0.2 → "residual reduceh by 0.333333";
+    // 5 px at 0.15 → 0.2; 10 px at 0.12 keeps 0.12). Nearest keeps `1/scale` (03 §7 errors).
+    let s_total = match (scale > 0.0, kernel) {
+        (true, Kernel::Nearest) => 1.0 / scale,
+        (true, _) => (1.0 / scale).min(n as f64),
+        (false, _) => n as f64 / m as f64,
     };
+    // A 1-sample axis is then a shrink by 1, the identity like `reduce` by 1 (black-box:
+    // ushort 1×1 at 0.02 keeps 48059 with mitchell, where its 12-bit weights would give 48013).
+    if s_total == 1.0 {
+        return Ok(AxisPlan::identity(n));
+    }
     downscale_axis(n, m, s_total, kernel, gap, prec.phase())
 }
 

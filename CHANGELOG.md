@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 
 - `swath`: `VipsApp`, `VipsImage` and 76 `ops` functions with the paths, signatures, option
@@ -21,4 +23,5 @@ All notable changes to this project are documented here. The format follows
 - `swath-core`: resampling with libvips' eight kernels and rounding rules, thumbnail planning
   with shrink-on-load, geometry, filters, pixel operations and colour conversion, `no_std`.
 
-[Unreleased]: https://github.com/Avarok-Cybersecurity/swath/commits/main
+[Unreleased]: https://github.com/Avarok-Cybersecurity/swath/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Avarok-Cybersecurity/swath/releases/tag/v0.1.0

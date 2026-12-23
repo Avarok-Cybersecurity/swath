@@ -31,6 +31,12 @@ docs/spec/03 and 03b. No libvips source was read.
   Then take `floor(c + 0.5)` on the subsampled grid of `Nb = floor(N/k)`, which has
   `round(Nb·k/S)` samples. When that is below 1, vips fails with "subsample: parameter yfac
   not set", and so do we.
+- **Shrinks beyond the axis.** Outside nearest, `resize` never shrinks an axis by more than its
+  length: below `1/n` the scale becomes `1/n` (VIPS_INFO: 3 px at 0.2 reports "residual reduceh
+  by 0.333333", 5 px at 0.15 reports 0.2, 10 px at 0.12 keeps 0.12; 8 px at 0.05 with gap 2 is
+  "shrinkh by 4" and a 13-point mask, i.e. r = 8/4). A 1-sample axis is then a shrink by 1, the
+  identity. `reduce` does not clamp (3 px reduceh 19.68 is still a 119-point mask), nor does
+  nearest (it fails instead, 03 §7).
 - **thumbnail.** The residual scale is `1/f` on each axis of the loaded image, not
   `out / loaded`.
 
@@ -44,6 +50,8 @@ docs/spec/03 and 03b. No libvips source was read.
 | ushort linear enlarge | about 60 % exact, up to ±2; no separable, joint, integer or float form explains it; separable kept | ≤ 32 |
 | ushort linear reduce at some phases (2.7 × 1.9; resize 0.3 with gap 1.2) | up to 27/65535 | ≤ 32 |
 | ushort `resize 0.2 --gap 0` with mks2013 | about 28/65535 everywhere; the uchar result scaled by 257 does not match either | ≤ 32 |
+| ushort tiny-axis resize, mitchell and cubic (constant images, 1–8 px, scale ≤ 0.5) | 211 of 7168 sweep cases, up to 64/65535 (4×4 mitchell: vips weights 1167 880 880 1167, ours 1166 …; one tap sits within float noise of −27/4096); uchar 0 of 7168 | reported only |
+| nearest shrink to under one sample (1–8 px at 0.02–0.5) | both fail, with different messages ("image has shrunk to nothing", "xfac not set"); a 5 px axis at 0.1 with gap 2 (other axis ≥ 5 px) gives 1 px in vips (VIPS_INFO "subsample by 2", residual 0.5) where we fail | reported only |
 | uchar resize with a box pre-shrink (lanczos2 or mks2013 at 0.3, gap 1.2) | 1 sample of 576 at ±2 | ≤ 2 on at most 0.5 % of samples |
 | thumbnail pixels | 10 supported cases, all within ±1; 16–21 of 21 probes exact | ±1 |
 | double reduce | within 1e-4 relative, not bit-exact | 1e-4 |
