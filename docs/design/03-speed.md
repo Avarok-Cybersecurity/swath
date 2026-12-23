@@ -67,7 +67,7 @@ Process start-up is about 60 ms of every row, so in-process the 8 MB thumbnail i
 - **Memory.** swath materialises the decoded image (at the reduced scale for thumbnails);
   libvips streams. Peak RSS is measured and published.
 - **wasm.** In a browser without cross-origin isolation there are no threads, so only mechanisms
-  2 and 4 apply. The live demo is built only if the measurement wins (references/live-demo.md).
+  2 and 4 apply. The live demo is built only if the measurement wins.
 
 ## Stopping rule
 

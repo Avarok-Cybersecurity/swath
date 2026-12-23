@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/swath",
+  "crates/swath-codecs",
+  "crates/swath-core",
+  "crates/swath-jpeg",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+authors = ["Thomas Braun"]
+repository = "https://github.com/Avarok-Cybersecurity/swath"
+homepage = "https://swath.avarok.net"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+[profile.bench]
+codegen-units = 1
+lto = "thin"

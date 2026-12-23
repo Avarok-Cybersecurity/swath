@@ -1,7 +1,7 @@
 # 2. Architecture
 
-swath is a Cargo workspace. Every crate that does arithmetic on pixels or bits is `no_std` +
-`alloc` and `#![forbid(unsafe_code)]`; files, threads and clocks live only in the facade.
+swath is a Cargo workspace. `swath-core` and `swath-jpeg` are `no_std` + `alloc`; every crate is `#![forbid(unsafe_code)]`;
+files, threads and clocks live only in the facade.
 
 ## Crates
 
@@ -9,7 +9,7 @@ swath is a Cargo workspace. Every crate that does arithmetic on pixels or bits i
 |---|---|---|
 | `swath-core` | yes | image buffers, band formats, interpretations, and the pure operations: resize kernels, box shrink, separable and general convolution, sharpen, colour conversion, flatten, flip, rotate, extract, embed, cast, linear |
 | `swath-jpeg` | yes | JPEG decoder (baseline and progressive, Huffman, DCT-domain downscaling at 1/2, 1/4, 1/8) and encoder (baseline, optimised Huffman tables, 4:4:4 / 4:2:0), both written from ITU-T T.81 and JFIF |
-| `swath-codecs` | yes | PNG and WebP through permissive pure-Rust crates (`png`, `image-webp`), format sniffing, the codec option structs |
+| `swath-codecs` | no (`std`, for `std::io` inside `png` and `image-webp`; it still does no file or network I/O) | PNG and WebP through permissive pure-Rust crates (`png`, `image-webp`, `flate2` with `zlib-rs`), format sniffing, the codec option structs |
 | `swath` | no (`std`) | the public API: `VipsApp`, `VipsImage`, `ops::*` shaped like the `libvips` crate, file and buffer I/O, the thread pool, error type and error buffer |
 | `swath-wasm` | yes (wasm32-unknown-unknown) | wasm-bindgen entry points used by the site demo and the browser benchmark |
 

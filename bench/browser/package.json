@@ -1,0 +1,19 @@
+{
+  "name": "swath-bench-browser",
+  "private": true,
+  "type": "module",
+  "description": "Browser benchmark: swath (wasm) against wasm-vips and photon in Chromium, through Playwright",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bench": "node run.mjs",
+    "summary": "node summary.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@silvia-odwyer/photon": "0.3.3",
+    "playwright": "1.66.1",
+    "wasm-vips": "0.0.20"
+  }
+}

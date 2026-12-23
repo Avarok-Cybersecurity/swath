@@ -1,0 +1,113 @@
+{
+  "machine": "Apple M3 Max, 16 cores, 64 GB, Darwin 27.2.0, rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "ratios": {
+    "thumbnail-400": {
+      "default": {
+        "libvips": {
+          "car-5472": 6.33,
+          "square-5664": 5.33,
+          "phone-4032": 3.88
+        },
+        "fast_image_resize": {
+          "car-5472": 7.99,
+          "square-5664": 7.29,
+          "phone-4032": 5.36
+        },
+        "image": {
+          "car-5472": 19.39,
+          "square-5664": 24.87,
+          "phone-4032": 17.45
+        }
+      },
+      "single": {
+        "libvips": {
+          "car-5472": 0.89,
+          "square-5664": 0.84,
+          "phone-4032": 0.83
+        },
+        "fast_image_resize": {
+          "car-5472": 1.39,
+          "square-5664": 1.47,
+          "phone-4032": 1.51
+        },
+        "image": {
+          "car-5472": 2.71,
+          "square-5664": 3.3,
+          "phone-4032": 3.79
+        }
+      }
+    },
+    "vips-bench": {
+      "default": {
+        "libvips": {
+          "car-5472": 3.15,
+          "square-5664": 2.57,
+          "phone-4032": 2.47
+        },
+        "fast_image_resize": {
+          "car-5472": 9.64,
+          "square-5664": 9.5,
+          "phone-4032": 9.17
+        },
+        "image": {
+          "car-5472": 15.48,
+          "square-5664": 15.42,
+          "phone-4032": 14.76
+        }
+      },
+      "single": {
+        "libvips": {
+          "car-5472": 0.58,
+          "square-5664": 0.53,
+          "phone-4032": 0.53
+        },
+        "fast_image_resize": {
+          "car-5472": 1.54,
+          "square-5664": 1.58,
+          "phone-4032": 1.65
+        },
+        "image": {
+          "car-5472": 1.94,
+          "square-5664": 2.02,
+          "phone-4032": 2.1
+        }
+      }
+    },
+    "transcode": {
+      "default": {
+        "libvips": {
+          "car-5472": 4.91,
+          "square-5664": 2.79,
+          "phone-4032": 3.93
+        },
+        "fast_image_resize": {
+          "car-5472": 9.35,
+          "square-5664": 6.15,
+          "phone-4032": 9.31
+        },
+        "image": {
+          "car-5472": 9.29,
+          "square-5664": 6.19,
+          "phone-4032": 9.21
+        }
+      },
+      "single": {
+        "libvips": {
+          "car-5472": 0.65,
+          "square-5664": 0.6,
+          "phone-4032": 0.59
+        },
+        "fast_image_resize": {
+          "car-5472": 1.25,
+          "square-5664": 1.35,
+          "phone-4032": 1.4
+        },
+        "image": {
+          "car-5472": 1.25,
+          "square-5664": 1.34,
+          "phone-4032": 1.42
+        }
+      }
+    }
+  }
+}

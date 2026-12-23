@@ -1,0 +1,151 @@
+//! Compile-level proof of the drop-in claim: every public item has the reference's signature
+//! (docs/spec/01, 01b). Each function is assigned to a typed fn pointer; a mismatch does not
+//! compile.
+use libvips::ops::{self, *};
+use libvips::{Result, VipsApp, VipsImage};
+use swath as libvips;
+
+type I = VipsImage;
+
+#[test]
+fn ops_have_the_reference_signatures() {
+    let _: fn(&str, i32) -> Result<I> = ops::thumbnail;
+    let _: fn(&str, i32, &ThumbnailOptions) -> Result<I> = ops::thumbnail_with_opts;
+    let _: fn(&[u8], i32) -> Result<I> = ops::thumbnail_buffer;
+    let _: fn(&[u8], i32, &ThumbnailBufferOptions) -> Result<I> = ops::thumbnail_buffer_with_opts;
+    let _: fn(&I, i32) -> Result<I> = ops::thumbnail_image;
+    let _: fn(&I, i32, &ThumbnailImageOptions) -> Result<I> = ops::thumbnail_image_with_opts;
+    let _: fn(&I, f64) -> Result<I> = ops::resize;
+    let _: fn(&I, f64, &ResizeOptions) -> Result<I> = ops::resize_with_opts;
+    let _: fn(&I, f64, f64) -> Result<I> = ops::reduce;
+    let _: fn(&I, f64, f64, &ReduceOptions) -> Result<I> = ops::reduce_with_opts;
+    let _: fn(&I, f64) -> Result<I> = ops::reduceh;
+    let _: fn(&I, f64, &ReducehOptions) -> Result<I> = ops::reduceh_with_opts;
+    let _: fn(&I, f64) -> Result<I> = ops::reducev;
+    let _: fn(&I, f64, &ReducevOptions) -> Result<I> = ops::reducev_with_opts;
+    let _: fn(&I, f64, f64) -> Result<I> = ops::shrink;
+    let _: fn(&I, f64, f64, &ShrinkOptions) -> Result<I> = ops::shrink_with_opts;
+    let _: fn(&I, i32) -> Result<I> = ops::shrinkh;
+    let _: fn(&I, i32, &ShrinkhOptions) -> Result<I> = ops::shrinkh_with_opts;
+    let _: fn(&I, i32) -> Result<I> = ops::shrinkv;
+    let _: fn(&I, i32, &ShrinkvOptions) -> Result<I> = ops::shrinkv_with_opts;
+    let _: fn(&I, i32, i32, i32, i32) -> Result<I> = ops::extract_area;
+    let _: fn(&I, i32, i32) -> Result<I> = ops::smartcrop;
+    let _: fn(&I, i32, i32, &SmartcropOptions) -> Result<I> = ops::smartcrop_with_opts;
+    let _: fn(&I, i32, i32, i32, i32) -> Result<I> = ops::embed;
+    let _: fn(&I, i32, i32, i32, i32, &EmbedOptions) -> Result<I> = ops::embed_with_opts;
+    let _: fn(&I, CompassDirection, i32, i32) -> Result<I> = ops::gravity;
+    let _: fn(&I, CompassDirection, i32, i32, &GravityOptions) -> Result<I> =
+        ops::gravity_with_opts;
+    let _: fn(&I, Direction) -> Result<I> = ops::flip;
+    let _: fn(&I, Angle) -> Result<I> = ops::rot;
+    let _: fn(&I) -> Result<I> = ops::rot45;
+    let _: fn(&I, &Rot45Options) -> Result<I> = ops::rot45_with_opts;
+    let _: fn(&I) -> Result<I> = ops::autorot;
+    let _: fn(&I, &AutorotOptions) -> Result<I> = ops::autorot_with_opts;
+    let _: fn(&I) -> Result<I> = ops::sharpen;
+    let _: fn(&I, &SharpenOptions) -> Result<I> = ops::sharpen_with_opts;
+    let _: fn(&I, f64) -> Result<I> = ops::gaussblur;
+    let _: fn(&I, f64, &GaussblurOptions) -> Result<I> = ops::gaussblur_with_opts;
+    let _: fn(&I, &I) -> Result<I> = ops::conv;
+    let _: fn(&I, &I, &ConvOptions) -> Result<I> = ops::conv_with_opts;
+    let _: fn(&I, Interpretation) -> Result<I> = ops::colourspace;
+    let _: fn(&I, Interpretation, &ColourspaceOptions) -> Result<I> = ops::colourspace_with_opts;
+    let _: fn(&I) -> Result<I> = ops::flatten;
+    let _: fn(&I, &FlattenOptions) -> Result<I> = ops::flatten_with_opts;
+    let _: fn(&I) -> Result<I> = ops::invert;
+    let _: fn(&I, &mut [f64], &mut [f64]) -> Result<I> = ops::linear;
+    let _: fn(&I, &mut [f64], &mut [f64], &LinearOptions) -> Result<I> = ops::linear_with_opts;
+    let _: fn(&I, BandFormat) -> Result<I> = ops::cast;
+    let _: fn(&I, BandFormat, &CastOptions) -> Result<I> = ops::cast_with_opts;
+    let _: fn(&I) -> Result<I> = ops::premultiply;
+    let _: fn(&I, &PremultiplyOptions) -> Result<I> = ops::premultiply_with_opts;
+    let _: fn(&I) -> Result<I> = ops::unpremultiply;
+    let _: fn(&I, &UnpremultiplyOptions) -> Result<I> = ops::unpremultiply_with_opts;
+    let _: fn(&str) -> Result<I> = ops::jpegload;
+    let _: fn(&str, &JpegloadOptions) -> Result<I> = ops::jpegload_with_opts;
+    let _: fn(&[u8]) -> Result<I> = ops::jpegload_buffer;
+    let _: fn(&[u8], &JpegloadBufferOptions) -> Result<I> = ops::jpegload_buffer_with_opts;
+    let _: fn(&str) -> Result<I> = ops::pngload;
+    let _: fn(&str, &PngloadOptions) -> Result<I> = ops::pngload_with_opts;
+    let _: fn(&[u8]) -> Result<I> = ops::pngload_buffer;
+    let _: fn(&[u8], &PngloadBufferOptions) -> Result<I> = ops::pngload_buffer_with_opts;
+    let _: fn(&str) -> Result<I> = ops::webpload;
+    let _: fn(&str, &WebploadOptions) -> Result<I> = ops::webpload_with_opts;
+    let _: fn(&[u8]) -> Result<I> = ops::webpload_buffer;
+    let _: fn(&[u8], &WebploadBufferOptions) -> Result<I> = ops::webpload_buffer_with_opts;
+    let _: fn(&I, &str) -> Result<()> = ops::jpegsave;
+    let _: fn(&I, &str, &JpegsaveOptions) -> Result<()> = ops::jpegsave_with_opts;
+    let _: fn(&I) -> Result<Vec<u8>> = ops::jpegsave_buffer;
+    let _: fn(&I, &JpegsaveBufferOptions) -> Result<Vec<u8>> = ops::jpegsave_buffer_with_opts;
+    let _: fn(&I, &str) -> Result<()> = ops::pngsave;
+    let _: fn(&I, &str, &PngsaveOptions) -> Result<()> = ops::pngsave_with_opts;
+    let _: fn(&I) -> Result<Vec<u8>> = ops::pngsave_buffer;
+    let _: fn(&I, &PngsaveBufferOptions) -> Result<Vec<u8>> = ops::pngsave_buffer_with_opts;
+    let _: fn(&I, &str) -> Result<()> = ops::webpsave;
+    let _: fn(&I, &str, &WebpsaveOptions) -> Result<()> = ops::webpsave_with_opts;
+    let _: fn(&I) -> Result<Vec<u8>> = ops::webpsave_buffer;
+    let _: fn(&I, &WebpsaveBufferOptions) -> Result<Vec<u8>> = ops::webpsave_buffer_with_opts;
+}
+
+#[test]
+fn app_and_image_have_the_reference_signatures() {
+    let _: fn(&str, bool) -> Result<VipsApp> = VipsApp::new;
+    let _: fn(&str) -> Result<VipsApp> = VipsApp::default;
+    let _: for<'a> fn(&'a VipsApp) -> Result<&'a str> = VipsApp::version_string;
+    let _: for<'a> fn(&'a VipsApp) -> Result<&'a str> = VipsApp::error_buffer;
+    let _: fn(&VipsApp, &str, &str) -> Result<()> = VipsApp::error;
+    let _: fn(&VipsApp, i32, &str, &str) -> Result<()> = VipsApp::error_system;
+    let _: fn(&VipsApp, &str) -> Result<()> = VipsApp::error_exit;
+    let _: fn(&VipsApp) = VipsApp::error_clear;
+    let _: fn(&VipsApp) = VipsApp::freeze_error_buffer;
+    let _: fn(&VipsApp) = VipsApp::error_thaw;
+    let _: fn(&VipsApp, i32) = VipsApp::concurrency_set;
+    let _: fn(&VipsApp) -> i32 = VipsApp::concurrency_get;
+    let _: fn(&VipsApp, bool) = VipsApp::progress_set;
+    let _: fn(&VipsApp) -> u64 = VipsApp::get_disc_threshold;
+    let _: fn(&VipsApp) = VipsApp::thread_shutdown;
+    let _: fn(&VipsApp) = VipsApp::cache_print;
+    let _: fn(&VipsApp, i32) = VipsApp::cache_set_max;
+    let _: fn(&VipsApp) -> i32 = VipsApp::cache_get_max;
+    let _: fn(&VipsApp, u64) = VipsApp::cache_set_max_mem;
+    let _: fn(&VipsApp) -> u64 = VipsApp::cache_get_max_mem;
+    let _: fn(&VipsApp) -> i32 = VipsApp::cache_get_size;
+    let _: fn(&VipsApp, i32) = VipsApp::cache_set_max_files;
+    let _: fn(&VipsApp) -> i32 = VipsApp::cache_get_max_files;
+    let _: fn(&VipsApp, bool) = VipsApp::vips_cache_set_dump;
+    let _: fn(&VipsApp, bool) = VipsApp::vips_cache_set_trace;
+    let _: fn(&VipsApp) -> u64 = VipsApp::tracked_get_mem;
+    let _: fn(&VipsApp) -> u64 = VipsApp::tracked_get_mem_highwater;
+    let _: fn(&VipsApp) -> i32 = VipsApp::tracked_get_allocs;
+    let _: fn(&VipsApp, i64) = VipsApp::pipe_read_limit_set;
+
+    let _: fn(&str) -> Result<I> = VipsImage::new_from_file;
+    let _: fn(&[u8], &str) -> Result<I> = VipsImage::new_from_buffer;
+    let _: fn(&[u8], i32, i32, i32, BandFormat) -> Result<I> = VipsImage::new_from_memory;
+    let _: fn(&[u8], i32, i32, i32, BandFormat) -> Result<I> = VipsImage::new_from_memory_copy;
+    let _: fn(i32, i32) -> Result<I> = VipsImage::image_new_matrix;
+    let _: fn(i32, i32, &[f64]) -> Result<I> = VipsImage::image_new_matrix_from_array;
+    let _: fn(&I) -> i32 = VipsImage::get_width;
+    let _: fn(&I) -> i32 = VipsImage::get_height;
+    let _: fn(&I) -> i32 = VipsImage::get_bands;
+    let _: fn(&I) -> i32 = VipsImage::get_xoffset;
+    let _: fn(&I) -> i32 = VipsImage::get_yoffset;
+    let _: fn(&I) -> f64 = VipsImage::get_scale;
+    let _: fn(&I) -> f64 = VipsImage::get_offset;
+    let _: fn(&I) -> f64 = VipsImage::get_xres;
+    let _: fn(&I) -> f64 = VipsImage::get_yres;
+    let _: fn(&I) -> i32 = VipsImage::get_page_height;
+    let _: fn(&I) -> i32 = VipsImage::get_n_pages;
+    let _: fn(&I) -> i32 = VipsImage::get_orientation;
+    let _: fn(&I) -> Result<Coding> = VipsImage::get_coding;
+    let _: fn(&I) -> Result<BandFormat> = VipsImage::get_format;
+    let _: fn(&I) -> Result<BandFormat> = VipsImage::guess_format;
+    let _: fn(&I) -> Result<Interpretation> = VipsImage::get_interpretation;
+    let _: fn(&I) -> Result<Interpretation> = VipsImage::guess_interpretation;
+    let _: fn(&I) -> bool = VipsImage::image_hasalpha;
+    let _: fn(&I, &str) -> Result<()> = VipsImage::image_write_to_file;
+    let _: fn(&I, &str) -> Result<Vec<u8>> = VipsImage::image_write_to_buffer;
+    let _: fn(&I) -> Vec<u8> = VipsImage::image_write_to_memory;
+    let _: fn(libvips::error::Error) -> String = |e| e.to_string();
+}

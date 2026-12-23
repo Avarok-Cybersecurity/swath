@@ -13,7 +13,7 @@ done < <(git ls-files '*.rs' '*.mjs' '*.sh' '*.yml' '*.md' ':!:CHANGELOG.md')
 for lib in $(git ls-files 'crates/*/src/lib.rs'); do
   grep -q '^#!\[forbid(unsafe_code)\]' "$lib" || { echo "::error file=${lib}::missing #![forbid(unsafe_code)]"; offenders=$((offenders + 1)); }
 done
-if git grep -n -E '\bunsafe\b' -- 'crates/*.rs' | grep -v 'forbid(unsafe_code)\|unsafe_code = "forbid"'; then
+if git grep -n -w 'unsafe' -- 'crates/*.rs' | grep -v 'forbid(unsafe_code)\|unsafe_code = "forbid"'; then
   echo "::error::the word unsafe appears in crate sources"; offenders=$((offenders + 1))
 fi
 [ "$offenders" -eq 0 ] || { echo "${offenders} guard failure(s)"; exit 1; }
