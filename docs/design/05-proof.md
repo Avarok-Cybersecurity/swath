@@ -11,7 +11,7 @@ stated limit in the README and COMPAT.md. In its place:
 
 ## 1. Oracle replay (`docs/spec/oracle/`)
 
-288 black-box cases recorded by the spec agent from libvips 8.19.0: each has the command line,
+288 black-box cases recorded by the spec author from libvips 8.19.0: each has the command line,
 a generator for the input, and measured outputs (dimensions, exact pixels, per-band statistics).
 Tests in `swath-core` replay every case through the pure functions and `crates/swath/tests`
 replay them through the public, `libvips`-crate-shaped API. Integer outputs must match within

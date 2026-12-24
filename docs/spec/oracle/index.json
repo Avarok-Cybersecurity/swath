@@ -1,5 +1,5 @@
 {
- "tool": "libvips 8.19.0 CLI (/opt/homebrew/bin/vips), macOS arm64, generated 2026-12-23 by the spec agent",
+ "tool": "libvips 8.19.0 CLI (/opt/homebrew/bin/vips), macOS arm64, generated 2026-12-23 by the spec author",
  "conventions": {
   "input files": "inputs are raw pixel arrays loaded with `vips rawload` into a .v image of the stated format and interpretation; the implementer builds the same pixels in memory",
   "array_hwc": "nested list [row][column][band]",

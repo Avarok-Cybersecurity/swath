@@ -1,4 +1,4 @@
-# Sources consulted by the spec agent (all accessed 2026-12-23)
+# Sources consulted by the spec author (all accessed 2026-12-23)
 
 Clean-room rule followed: no libvips, wasm-vips, sharp C++ or `libvips`-crate implementation
 source was opened; nothing in this spec is copied code. Documentation prose is paraphrased; only
@@ -32,5 +32,5 @@ API names, option names, defaults and error strings are reproduced.
 | Node.js 22.23.2 | | sharp runs |
 
 Machine: Apple M3 Max, 16 cores, 64 GB, macOS Darwin 27.2.0.
-All generated images and benchmark data lived in the agent's scratch directory and were deleted
+All generated images and benchmark data lived in the author's scratch directory and were deleted
 at the end; no binary image is committed.

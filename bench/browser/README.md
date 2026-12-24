@@ -87,7 +87,7 @@ image, not an error.
 Apple M3 Max (12 performance + 4 efficiency cores, `navigator.hardwareConcurrency` 16), 64 GB,
 macOS 27.2 (Darwin 27.2.0), Chromium 161.0.8219.4 (Playwright 1.66.1), rustc 1.100.1,
 wasm-bindgen 0.2.129, binaryen wasm-opt 123. Shared machine: load average about 4 at the first
-run and about 11 at the second (other build agents); the warm medians of the two runs agree within
+run and about 11 at the second (other builds running); the warm medians of the two runs agree within
 4%.
 
 ## Re-running
