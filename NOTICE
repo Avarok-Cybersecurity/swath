@@ -32,7 +32,7 @@ of any published build except the listed dependencies.
 
 swath-jpeg's accurate integer forward and inverse DCTs and its reduced-size inverse transforms
 follow the algorithms of the Independent JPEG Group's libjpeg as published in libjpeg-turbo
-(jfdctint.c, jidctint.c, jidctred.c; IJG licence / BSD-3-Clause), reimplemented in Rust: this
+(jidctint.c and jidctred.c were read; IJG licence / BSD-3-Clause), reimplemented in Rust: this
 software is based in part on the work of the Independent JPEG Group. Further dependencies: wide
 (Zlib OR Apache-2.0 OR MIT) with safe_arch and bytemuck, and crc32fast (MIT OR Apache-2.0).
 
