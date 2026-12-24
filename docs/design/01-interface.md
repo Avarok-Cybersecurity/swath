@@ -22,7 +22,7 @@ core is a later, separate decision (`docs/spec/06-sharp-surface.md` is kept for 
 ```toml
 [dependencies]
 -libvips = "2.3"
-+libvips = { package = "swath", version = "0.1" }
++libvips = { package = "swath", version = "0.2" }
 ```
 
 Code keeps `use libvips::{ops, VipsApp, VipsImage};`. Every item swath provides has the same

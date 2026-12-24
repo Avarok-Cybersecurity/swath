@@ -19,7 +19,7 @@ light = "#0e7490"
 dark = "#22d3ee"
 
 [hero]
-headline = "A drop-in for the {replaces.name} crate. Thumbnails up to {stat1} faster."
+headline = "A drop-in for the {replaces.name} crate. Faster than libvips on one thread, {stat3} on all cores."
 lede = "Thumbnails, resizing, blur, sharpen and JPEG, PNG and WebP in pure Rust, under the same VipsApp, VipsImage and ops paths and signatures as the libvips crate 2.3, behaving like libvips 8.19. No C library to install. MIT OR Apache-2.0, no unsafe."
 actions = [
   { label = "Get started", href = "/#quick-start" },
@@ -29,34 +29,34 @@ migration = [
   "# Cargo.toml: migrating is one line",
   " [dependencies]",
   "- libvips = \"2.3\"",
-  "+ libvips = { package = \"swath\", version = \"0.1\" }",
+  "+ libvips = { package = \"swath\", version = \"0.2\" }",
 ]
 
 [[stats]]
-label = "faster thumbnails vs libvips"
-sub = "{ours} vs {theirs} · 400 px box · 20 MP JPEG · default threads"
-from = { file = "bench/results/2026-12-23-apple-m3-max.jsonl", key = "contender", where = { workload = "thumbnail-400", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
+label = "faster thumbnails than libvips, one thread each"
+sub = "{ours} vs {theirs} · 400 px box · 20 MP JPEG · VIPS_CONCURRENCY=1"
+from = { file = "bench/results/2026-12-24-apple-m3-max-1thread.jsonl", key = "contender", where = { workload = "thumbnail-400", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
 
 [[stats]]
-label = "faster on libvips' own benchmark"
+label = "faster on libvips' own benchmark, one thread each"
 sub = "{ours} vs {theirs} · crop, shrink, sharpen, save · 20 MP JPEG"
-from = { file = "bench/results/2026-12-23-apple-m3-max.jsonl", key = "contender", where = { workload = "vips-bench", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
+from = { file = "bench/results/2026-12-24-apple-m3-max-1thread.jsonl", key = "contender", where = { workload = "vips-bench", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
 
 [[stats]]
-label = "faster than fast_image_resize + image"
-sub = "{ours} vs {theirs} · 400 px thumbnail · 20 MP JPEG"
-from = { file = "bench/results/2026-12-23-apple-m3-max.jsonl", key = "contender", where = { workload = "thumbnail-400", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "fast_image_resize", better = "lower" }
+label = "faster thumbnails than libvips, all cores"
+sub = "{ours} vs {theirs} · 400 px box · 20 MP JPEG · default threads"
+from = { file = "bench/results/2026-12-24-apple-m3-max.jsonl", key = "contender", where = { workload = "thumbnail-400", fixture = "car-5472" }, metric = "ms", ours = "swath", theirs = "libvips", better = "lower" }
 
 [bench]
-file = "bench/results/2026-12-23-apple-m3-max.jsonl"
+file = "bench/results/2026-12-24-apple-m3-max-1thread.jsonl"
 key = "contender"
 where = { workload = "thumbnail-400", fixture = "car-5472" }
 metric = "ms"
 title = "400 px thumbnail of a 5472×3648 JPEG, then JPEG Q75"
-caption = "Each bar is the median of 5 fresh processes, each the median of 5 timed runs, on an {cpu} with default threads. Raw data is committed; the chart is generated from it."
+caption = "Each bar is the median of 5 fresh processes, each the median of 5 timed runs, on an {cpu} with one thread each (VIPS_CONCURRENCY=1, SWATH_CONCURRENCY=1). Raw data is committed; the chart is generated from it."
 unit = "milliseconds per image, lower is better"
 rows = [
-  { match = "swath", label = "swath 0.1.0", ours = true },
+  { match = "swath", label = "swath 0.2.0", ours = true },
   { match = "libvips", label = "libvips 8.19.0", ours = false },
   { match = "fast_image_resize", label = "fast_image_resize 6.2 + image", ours = false },
   { match = "image", label = "image 0.25", ours = false },
