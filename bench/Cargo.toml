@@ -11,6 +11,8 @@ description = "Benchmark harness: swath against libvips (through the libvips cra
 
 [dependencies]
 swath = { path = "../crates/swath" }
+# Thumbnail planning, to know the shrink-on-load factor when timing that stage on its own.
+swath-core = { path = "../crates/swath-core" }
 libvips = "=2.3.0"
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
 fast_image_resize = { version = "=6.2.0", features = ["image", "rayon"] }

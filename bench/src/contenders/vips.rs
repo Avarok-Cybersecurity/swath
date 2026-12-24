@@ -4,9 +4,10 @@ use std::sync::OnceLock;
 use libvips::ops::{self, ConvOptions, Kernel, Precision, ReduceOptions};
 use libvips::{VipsApp, VipsImage};
 
-use crate::workloads::{Job, CROP, SHRINK};
+use crate::workloads::{Input, Job, CROP, SHRINK};
 
-fn app() -> &'static VipsApp {
+/// The process's one library handle (also used by the stage breakdown).
+pub fn app() -> &'static VipsApp {
     static APP: OnceLock<VipsApp> = OnceLock::new();
     APP.get_or_init(|| VipsApp::new("swath-bench", false).expect("libvips init"))
 }
@@ -17,7 +18,7 @@ thread_local! {
 }
 
 /// Runs `job` with libvips.
-pub fn run(job: &Job, bytes: &[u8]) -> Vec<u8> {
+pub fn run(job: &Job, input: Input, bytes: &[u8]) -> Vec<u8> {
     app();
     match *job {
         Job::Thumbnail { size } => {
@@ -26,7 +27,10 @@ pub fn run(job: &Job, bytes: &[u8]) -> Vec<u8> {
         }
         Job::Transcode => {
             let img = VipsImage::new_from_buffer(bytes, "").expect("load");
-            ops::jpegsave_buffer(&img).expect("save")
+            match input {
+                Input::Jpeg => ops::jpegsave_buffer(&img).expect("save"),
+                Input::Png => ops::pngsave_buffer(&img).expect("save"),
+            }
         }
         Job::VipsBench => {
             let img = VipsImage::new_from_buffer(bytes, "").expect("load");

@@ -6,6 +6,7 @@ use crate::resample::downscale::box_reduce;
 use crate::resample::enlarge::mix_axes;
 use crate::resample::kernel::Kernel;
 use crate::resample::pipeline::{run, Plan2, Src};
+use crate::resample::rows::{reduce_plan, reduceh_plan};
 use crate::resample::sample::Sample;
 use crate::resample::table::Precision;
 use crate::{Error, Executor, Image, Pixels};
@@ -82,11 +83,7 @@ pub fn reduceh<E: Executor + ?Sized>(
     gap: f64,
     exec: &E,
 ) -> Result<Image, Error> {
-    let (w, h) = axes(img);
-    let plan = Plan2 {
-        h: reduce_axis(w, hshrink, kernel, gap, precision(img))?,
-        v: AxisPlan::identity(h),
-    };
+    let plan = reduceh_plan(axes(img), hshrink, kernel, gap, precision(img))?;
     apply(img, &plan, exec)
 }
 
@@ -115,12 +112,7 @@ pub fn reduce<E: Executor + ?Sized>(
     gap: f64,
     exec: &E,
 ) -> Result<Image, Error> {
-    let (w, h) = axes(img);
-    let p = precision(img);
-    let plan = Plan2 {
-        h: reduce_axis(w, hshrink, kernel, gap, p)?,
-        v: reduce_axis(h, vshrink, kernel, gap, p)?,
-    };
+    let plan = reduce_plan(axes(img), (hshrink, vshrink), kernel, gap, precision(img))?;
     apply(img, &plan, exec)
 }
 

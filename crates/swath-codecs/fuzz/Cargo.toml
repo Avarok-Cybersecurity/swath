@@ -11,6 +11,8 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 swath-codecs = { path = ".." }
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+simd-adler32 = "0.3"
 
 # Not a member of the swath workspace: built only by `cargo fuzz`.
 [workspace]
@@ -25,6 +27,13 @@ bench = false
 [[bin]]
 name = "webp_load"
 path = "fuzz_targets/webp_load.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "inflate"
+path = "fuzz_targets/inflate.rs"
 test = false
 doc = false
 bench = false

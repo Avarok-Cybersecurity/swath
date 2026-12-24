@@ -155,6 +155,9 @@ impl VipsImage {
 
     /// The raw samples, native-endian, row-major, interleaved.
     pub fn image_write_to_memory(&self) -> Vec<u8> {
-        pixels_to_bytes(self.inner.pixels())
+        match &self.inner {
+            super::Pix::Ready(image) => pixels_to_bytes(image.pixels()),
+            super::Pix::Lazy(lazy) => lazy.bytes(),
+        }
     }
 }

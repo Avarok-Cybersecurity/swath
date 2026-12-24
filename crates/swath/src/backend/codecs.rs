@@ -8,7 +8,7 @@ use super::resample::PIXEL_LIMIT;
 use crate::foreign::{Format, Load};
 use crate::ops::{FailOn, ResizeOptions};
 
-pub(crate) use super::encode::encode;
+pub(crate) use super::encode::{encode, jpeg_planes, jpeg_rows};
 
 /// Ancillary bytes (ICC, text, EXIF) a PNG may carry unless `unlimited` is set: 64 MiB.
 const METADATA_LIMIT: usize = 64 << 20;
@@ -83,6 +83,14 @@ pub(crate) fn jpeg_header(bytes: &[u8]) -> Result<(u32, u32, Metadata), Error> {
     Ok((h.width, h.height, h.meta))
 }
 
+fn jpeg_options(scale_denom: u8, load: &Load) -> dec::DecodeOptions {
+    dec::DecodeOptions {
+        scale_denom,
+        pixel_limit: limit(load.unlimited),
+        fail_on: jpeg_fail_on(load.fail_on),
+    }
+}
+
 /// Decodes a JPEG at `1 / scale_denom` size.
 pub(crate) fn jpeg_decode(
     bytes: &[u8],
@@ -90,12 +98,18 @@ pub(crate) fn jpeg_decode(
     load: &Load,
     ex: &dyn Executor,
 ) -> Result<Image, Error> {
-    let opts = dec::DecodeOptions {
-        scale_denom,
-        pixel_limit: limit(load.unlimited),
-        fail_on: jpeg_fail_on(load.fail_on),
-    };
-    jpeg_image(dec::decode(bytes, &opts, ex)?)
+    jpeg_image(dec::decode(bytes, &jpeg_options(scale_denom, load), ex)?)
+}
+
+/// Decodes a JPEG at `1 / scale_denom` size up to its sample planes (every decoding error is
+/// raised here); the rows are computed when read.
+pub(crate) fn jpeg_planar(
+    bytes: &[u8],
+    scale_denom: u8,
+    load: &Load,
+    ex: &dyn Executor,
+) -> Result<dec::Planar, Error> {
+    dec::decode_planar(bytes, &jpeg_options(scale_denom, load), ex)
 }
 
 /// Decodes `bytes` as `format` (before autorotation, which the caller applies).

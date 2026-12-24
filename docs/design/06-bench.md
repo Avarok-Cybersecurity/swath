@@ -21,7 +21,12 @@ README, the site and every post are generated from the committed JSON Lines, nev
 | `transcode` | decode → JPEG Q75 | codec cost on its own |
 
 Inputs: three CC0 photographs from Wikimedia Commons, 4032×3024 to 5664×4248, pinned by SHA-1
-in `bench/fixtures.json` and fetched by `bench/fetch-fixtures.mjs` (not committed).
+in `bench/fixtures.json` and fetched by `bench/fetch-fixtures.mjs` (not committed). Each also
+runs as a PNG made from it by `bench/make-png-fixtures.mjs` (vips 8.19 pngsave at its defaults:
+8-bit RGB, zlib level 6, filter none, metadata kept; SHA-1 pinned): thumbnail and vips-bench
+still write JPEG Q75 (libvips' benchmark keeps one output format), transcode writes PNG at the
+saver's defaults. PNG cells are recorded as fixture `<id>-png` with `"input": "png"`.
+Per-stage single-thread timings: `bench/stages.mjs`, see `07-single-thread.md`.
 
 ## Harness
 

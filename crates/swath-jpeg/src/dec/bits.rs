@@ -72,6 +72,22 @@ impl<'a> BitReader<'a> {
         }
     }
 
+    /// Refills whether or not bits are needed, without branching while 8 bytes remain (whether
+    /// a refill is due is unpredictable): afterwards 56 or more bits are buffered.
+    #[inline(always)]
+    pub(crate) fn refill_always(&mut self) {
+        if let Some(chunk) = self.data.get(self.pos..self.pos.wrapping_add(8)) {
+            let mut word = [0u8; 8];
+            word.copy_from_slice(chunk);
+            self.buf |= u64::from_be_bytes(word) >> (self.count & 63);
+            self.pos += ((63 - self.count) >> 3) as usize;
+            self.count |= 56;
+        } else {
+            (self.pos, self.buf, self.count) =
+                refill_slow(self.data, self.pos, self.buf, self.count);
+        }
+    }
+
     /// The next `n` bits (1..=32) without consuming them. Needs a prior [`Self::refill`].
     #[inline(always)]
     pub(crate) fn peek(&self, n: u32) -> u32 {

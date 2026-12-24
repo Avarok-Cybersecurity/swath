@@ -11,8 +11,8 @@ abstract: >-
 authors:
   - family-names: "Braun"
     given-names: "Thomas"
-version: "0.1.0"
-date-released: "2026-12-23"
+version: "0.2.0"
+date-released: "2026-12-24"
 license: "MIT OR Apache-2.0"
 repository-code: "https://github.com/Avarok-Cybersecurity/swath"
 url: "https://swath.avarok.net"

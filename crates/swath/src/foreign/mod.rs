@@ -3,16 +3,15 @@
 //! reference's text to the error buffer and return [`Failed`]; callers pick the error variant.
 use std::io::ErrorKind;
 
-use swath_core::Image;
-
 use crate::backend::codecs::{self, Sniffed};
-use crate::backend::geometry;
 use crate::backend::matrix::{self, Matrix};
 use crate::errbuf;
-use crate::pool::ThreadPool;
 
+mod coding;
 pub(crate) mod optstr;
 pub(crate) mod params;
+
+pub(crate) use coding::{decode, encode};
 
 pub(crate) use params::{Load, Save};
 
@@ -184,36 +183,6 @@ pub(crate) fn open_buffer(bytes: &[u8], option_str: &str) -> Result<(Format, Loa
     let mut load = Load::defaults(format);
     load.apply(format, format.buffer_loader(), &optstr::parse(option_str))?;
     Ok((format, load))
-}
-
-/// Decodes with the loader for `format`, after the checks the reference makes first.
-pub(crate) fn decode(format: Format, bytes: &[u8], load: &Load) -> Result<Image, Failed> {
-    if format == Format::Jpeg && !matches!(load.shrink, 1 | 2 | 4 | 8) {
-        errbuf::push(
-            "VipsFormatLoadJpeg",
-            &format!("bad shrink factor {}", load.shrink),
-        );
-        return Err(Failed);
-    }
-    let decoded = codecs::decode(format, bytes, load, &ThreadPool::current()).and_then(|image| {
-        if load.autorotate {
-            geometry::autorot(&image).map(|(upright, _, _)| upright)
-        } else {
-            Ok(image)
-        }
-    });
-    decoded.map_err(|e| {
-        errbuf::push_core(&e);
-        Failed
-    })
-}
-
-/// Encodes `image`.
-pub(crate) fn encode(image: &Image, save: &Save) -> Result<Vec<u8>, Failed> {
-    codecs::encode(image, save, &ThreadPool::current()).map_err(|e| {
-        errbuf::push_core(&e);
-        Failed
-    })
 }
 
 /// Writes bytes to `path`.

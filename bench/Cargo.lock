@@ -283,6 +283,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "safe_arch"
+version = "0.7.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "96b02de82ddbe1b636e6170c21be622223aea188ef2e139be0a5b219ec215323"
+dependencies = [
+ "bytemuck",
+]
+
+[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -290,7 +299,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "swath"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "num-derive",
  "num-traits",
@@ -307,12 +316,14 @@ dependencies = [
  "image",
  "libvips",
  "swath",
+ "swath-core",
 ]
 
 [[package]]
 name = "swath-codecs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "crc32fast",
  "flate2",
  "image-webp",
  "png",
@@ -322,16 +333,17 @@ dependencies = [
 
 [[package]]
 name = "swath-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "swath-jpeg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "swath-core",
+ "wide",
 ]
 
 [[package]]
@@ -381,6 +393,16 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "wide"
+version = "0.7.33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ce5da8ecb62bcd8ec8b7ea19f69a51275e91299be594ea5cc6ef7819e16cd03"
+dependencies = [
+ "bytemuck",
+ "safe_arch",
+]
 
 [[package]]
 name = "zlib-rs"

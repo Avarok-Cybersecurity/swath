@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 use swath_core::{Executor, Job};
 
-use super::bits::BitWriter;
+use super::bits::{BitString, BitWriter};
 use super::blocks::Block;
 use super::entropy::{self, Coder, Counter, SLOTS};
 use super::frame::Frame;
@@ -30,7 +30,7 @@ pub(crate) fn ranges(frame: &Frame, restart: usize, parts: usize) -> Vec<(usize,
 }
 
 /// DC predictors in force when coding starts at MCU `m`.
-fn preds_at(frame: &Frame, blocks: &[Block], m: usize, restart: usize) -> [i16; 3] {
+pub(crate) fn preds_at(frame: &Frame, blocks: &[Block], m: usize, restart: usize) -> [i16; 3] {
     let mut preds = [0i16; 3];
     if m == 0 || (restart > 0 && m % restart == 0) {
         return preds;
@@ -100,27 +100,32 @@ pub(crate) fn encode<E: Executor + ?Sized>(
     let estimate = |r: (usize, usize)| (r.1 - r.0) * frame.per_mcu * 4;
     if restart > 0 {
         let parts = per_range(exec, frame, blocks, restart, &|r, preds| {
-            let mut c = Coder {
-                w: BitWriter::new(true, estimate(r)),
-                tables,
-            };
-            entropy::mcus(&mut c, frame, blocks, r, preds, restart);
-            c.w.pad_with_ones();
-            c.w.into_bytes()
+            let mut w = BitWriter::new(true, estimate(r));
+            w.with_bits(|w| {
+                let mut c = Coder { w, tables };
+                entropy::mcus(&mut c, frame, blocks, r, preds, restart);
+            });
+            w.pad_with_ones();
+            w.into_bytes()
         });
         return parts.concat();
     }
     let parts = per_range(exec, frame, blocks, restart, &|r, preds| {
-        let mut c = Coder {
-            w: BitWriter::new(false, estimate(r)),
-            tables,
-        };
-        entropy::mcus(&mut c, frame, blocks, r, preds, restart);
-        c.w.into_bit_string()
+        let mut w = BitWriter::new(false, estimate(r));
+        w.with_bits(|w| {
+            let mut c = Coder { w, tables };
+            entropy::mcus(&mut c, frame, blocks, r, preds, restart);
+        });
+        w.into_bit_string()
     });
+    join(&parts)
+}
+
+/// Raw bit strings of consecutive ranges joined into one stuffed, padded segment.
+pub(crate) fn join(parts: &[BitString]) -> Vec<u8> {
     let total: usize = parts.iter().map(|p| p.bytes.len() + 1).sum();
     let mut w = BitWriter::new(true, total + total / 64);
-    for p in &parts {
+    for p in parts {
         w.append(p);
     }
     w.pad_with_ones();

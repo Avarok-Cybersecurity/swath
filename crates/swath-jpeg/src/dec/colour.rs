@@ -56,9 +56,10 @@ fn clamp(v: i32) -> u8 {
     v.clamp(0, 255) as u8
 }
 
+/// One pixel; `cb` and `cr` are samples (0..=255).
 #[inline(always)]
-fn ycc(y: u8, cb: u8, cr: u8) -> [u8; 3] {
-    let (y, cb, cr) = (y as i32, cb as i32 - 128, cr as i32 - 128);
+fn ycc(y: u8, cb: i32, cr: i32) -> [u8; 3] {
+    let (y, cb, cr) = (y as i32, cb - 128, cr - 128);
     [
         clamp(y + ((CR_R * cr + ONE_HALF) >> 16)),
         clamp(y + ((-CB_G * cb - CR_G * cr + ONE_HALF) >> 16)),
@@ -66,25 +67,46 @@ fn ycc(y: u8, cb: u8, cr: u8) -> [u8; 3] {
     ]
 }
 
-/// YCbCr → interleaved RGB, sixteen pixels at a time (planar maths, then one interleaving
-/// store) so that both halves vectorise.
-fn ycc_row(y: &[u8], cb: &[u8], cr: &[u8], out: &mut [u8]) {
-    const L: usize = 16;
+/// Pixels per step of the vectorised conversions.
+const L: usize = 16;
+
+/// `L` pixels of YCbCr → interleaved RGB (`out` is `3 · L` long), exactly [`ycc`]: each factor
+/// is split into a multiple of 2¹⁶ and a remainder below 2¹⁵ (1.402 = 1 + 26345/2¹⁶,
+/// 1.772 = 2 − 14942/2¹⁶, 0.714136 = 1 − 18734/2¹⁶), so the products fit 16 × 16 → 32-bit
+/// multiplies and the sums 16-bit lanes; then one interleaving store.
+#[inline(always)]
+fn ycc_lanes(y: &[u8; L], cb: &[u8; L], cr: &[u8; L], out: &mut [u8]) {
+    let (mut r, mut g, mut b) = ([0u8; L], [0u8; L], [0u8; L]);
+    for i in 0..L {
+        let (yy, u, v) = (y[i] as i16, cb[i] as i16 - 128, cr[i] as i16 - 128);
+        let tr = ((CR_R - (1 << 16)) * v as i32 + ONE_HALF) >> 16;
+        let tg = (((1 << 16) - CR_G) * v as i32 - CB_G * u as i32 + ONE_HALF) >> 16;
+        let tb = ((CB_B - (2 << 16)) * u as i32 + ONE_HALF) >> 16;
+        r[i] = (yy + v + tr as i16).clamp(0, 255) as u8;
+        g[i] = (yy - v + tg as i16).clamp(0, 255) as u8;
+        b[i] = (yy + 2 * u + tb as i16).clamp(0, 255) as u8;
+    }
+    for (i, o) in out.chunks_exact_mut(3).take(L).enumerate() {
+        o.copy_from_slice(&[r[i], g[i], b[i]]);
+    }
+}
+
+/// YCbCr → interleaved RGB.
+pub(crate) fn ycc_row(y: &[u8], cb: &[u8], cr: &[u8], out: &mut [u8]) {
     let n = (out.len() / 3).min(y.len()).min(cb.len()).min(cr.len());
-    let full = n / L * L;
-    for (g, o) in out[..full * 3].chunks_exact_mut(3 * L).enumerate() {
-        let at = g * L;
-        let (y, cb, cr) = (&y[at..at + L], &cb[at..at + L], &cr[at..at + L]);
-        let (mut r, mut gr, mut b) = ([0u8; L], [0u8; L], [0u8; L]);
-        for i in 0..L {
-            [r[i], gr[i], b[i]] = ycc(y[i], cb[i], cr[i]);
-        }
-        for (i, o) in o.chunks_exact_mut(3).enumerate() {
-            o.copy_from_slice(&[r[i], gr[i], b[i]]);
+    let (y, cb, cr, out) = (&y[..n], &cb[..n], &cr[..n], &mut out[..3 * n]);
+    let groups = out
+        .chunks_exact_mut(3 * L)
+        .zip(y.chunks_exact(L))
+        .zip(cb.chunks_exact(L).zip(cr.chunks_exact(L)));
+    for ((o, y), (b, r)) in groups {
+        if let (Ok(y), Ok(b), Ok(r)) = (y.try_into(), b.try_into(), r.try_into()) {
+            ycc_lanes(y, b, r, o);
         }
     }
-    for (i, o) in out[full * 3..n * 3].chunks_exact_mut(3).enumerate() {
-        o.copy_from_slice(&ycc(y[full + i], cb[full + i], cr[full + i]));
+    let full = n / L * L;
+    for (i, o) in out[full * 3..].chunks_exact_mut(3).enumerate() {
+        o.copy_from_slice(&ycc(y[full + i], cb[full + i] as i32, cr[full + i] as i32));
     }
 }
 
@@ -115,7 +137,7 @@ pub(crate) fn convert(model: ColourModel, rows: &[&[u8]], out: &mut [u8], invert
                 .zip(rows[3]);
             for ((((o, &a), &b), &c), &k) in it {
                 let cmy = if model == ColourModel::Ycck {
-                    let [r, g, b] = ycc(a, b, c);
+                    let [r, g, b] = ycc(a, b as i32, c as i32);
                     [255 - r, 255 - g, 255 - b]
                 } else {
                     [a, b, c]
@@ -139,7 +161,7 @@ mod tests {
             (200, 250, 10),
             (81, 90, 240),
         ] {
-            let got = ycc(y, cb, cr);
+            let got = ycc(y, cb as i32, cr as i32);
             let (yf, cbf, crf) = (y as f64, cb as f64 - 128.0, cr as f64 - 128.0);
             let want = [
                 yf + 1.402 * crf,
@@ -152,6 +174,23 @@ mod tests {
                     (*g as f64 - w).abs() <= 0.5 + 1e-9,
                     "{y} {cb} {cr}: {got:?} vs {want:?}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn sixteen_lane_conversion_equals_the_pixel_formula() {
+        let mut out = [0u8; 3 * L];
+        for y in [0u8, 1, 77, 128, 200, 254, 255] {
+            for cb in 0..=255u8 {
+                let crs: [u8; L] = core::array::from_fn(|i| i as u8);
+                for hi in 0..16u8 {
+                    let cr = crs.map(|c| c + 16 * hi);
+                    ycc_lanes(&[y; L], &[cb; L], &cr, &mut out);
+                    for (px, &c) in out.chunks_exact(3).zip(&cr) {
+                        assert_eq!(px, ycc(y, cb as i32, c as i32), "{y} {cb} {c}");
+                    }
+                }
             }
         }
     }

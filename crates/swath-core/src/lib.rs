@@ -18,3 +18,4 @@ pub use image::{BandFormat, Image, Interpretation, Pixels};
 pub mod colour;
 pub mod ops;
 pub mod resample;
+pub mod strip;

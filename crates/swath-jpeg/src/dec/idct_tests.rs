@@ -4,7 +4,7 @@ use core::f64::consts::PI;
 use proptest::prelude::*;
 
 /// A.3.3 evaluated directly (unrounded, without the level shift), 8×8.
-fn definition(blk: &[i16; 64], q: &[f32; 64]) -> [[f64; 8]; 8] {
+fn definition(blk: &[i16; 64], q: &[i32; 64]) -> [[f64; 8]; 8] {
     let c = |u: usize| {
         if u == 0 {
             core::f64::consts::FRAC_1_SQRT_2
@@ -30,7 +30,7 @@ fn definition(blk: &[i16; 64], q: &[f32; 64]) -> [[f64; 8]; 8] {
 
 /// The definition at the reduced grid: each of the n×n outputs is the mean of the (8/n)²
 /// full-size samples it covers, level-shifted and rounded.
-fn reference(nx: usize, ny: usize, blk: &[i16; 64], q: &[f32; 64]) -> alloc::vec::Vec<u8> {
+fn reference(nx: usize, ny: usize, blk: &[i16; 64], q: &[i32; 64]) -> alloc::vec::Vec<u8> {
     let full = definition(blk, q);
     let (kx, ky) = (8 / nx, 8 / ny);
     let mut out = alloc::vec::Vec::new();
@@ -60,18 +60,15 @@ fn libm_cos(x: f64) -> f64 {
     sum
 }
 
-/// Runs the transform on a natural-order block (converted to the storage order).
-fn run(nx: usize, ny: usize, blk: &[i16; 64], q: &[f32; 64]) -> alloc::vec::Vec<u8> {
+/// Runs the transform on a natural-order block.
+fn run(nx: usize, ny: usize, blk: &[i16; 64], q: &[i32; 64]) -> alloc::vec::Vec<u8> {
     let mut out = alloc::vec![0u8; nx * ny];
-    let (b, qs) = (
-        super::super::geom::to_store(blk),
-        super::super::geom::to_store(q),
-    );
-    idct(nx, ny, &b, &qs, &mut out, nx);
+    assert_eq!(nx, ny, "square sizes only");
+    idct(nx, blk, q, &mut out, nx);
     out
 }
 
-fn block_strategy() -> impl Strategy<Value = ([i16; 64], [f32; 64])> {
+fn block_strategy() -> impl Strategy<Value = ([i16; 64], [i32; 64])> {
     (
         proptest::collection::vec(-64i16..64, 64),
         proptest::collection::vec(1u16..40, 64),
@@ -79,7 +76,7 @@ fn block_strategy() -> impl Strategy<Value = ([i16; 64], [f32; 64])> {
     )
         .prop_map(|(c, q, keep)| {
             let mut blk = [0i16; 64];
-            let mut qt = [0f32; 64];
+            let mut qt = [0i32; 64];
             for i in 0..64 {
                 // Zero the tail of the zig-zag order so that sparse blocks are common.
                 let zz = crate::tables::ZIGZAG
@@ -87,7 +84,7 @@ fn block_strategy() -> impl Strategy<Value = ([i16; 64], [f32; 64])> {
                     .position(|&z| z as usize == i)
                     .unwrap_or(0);
                 blk[i] = if zz <= keep { c[i] } else { 0 };
-                qt[i] = q[i] as f32;
+                qt[i] = q[i] as i32;
             }
             (blk, qt)
         })
@@ -96,13 +93,11 @@ fn block_strategy() -> impl Strategy<Value = ([i16; 64], [f32; 64])> {
 proptest! {
     #[test]
     fn full_and_reduced_transforms_match_the_definition((blk, q) in block_strategy()) {
-        for nx in [8usize, 4, 2, 1] {
-            for ny in [8usize, 4, 2, 1] {
-                let got = run(nx, ny, &blk, &q);
-                let want = reference(nx, ny, &blk, &q);
-                for (g, w) in got.iter().zip(&want) {
-                    prop_assert!((*g as i32 - *w as i32).abs() <= 1, "{}x{} got {} want {}", nx, ny, g, w);
-                }
+        for n in [8usize, 4, 2, 1] {
+            let got = run(n, n, &blk, &q);
+            let want = reference(n, n, &blk, &q);
+            for (g, w) in got.iter().zip(&want) {
+                prop_assert!((*g as i32 - *w as i32).abs() <= 1, "{}x{} got {} want {}", n, n, g, w);
             }
         }
     }
@@ -112,10 +107,9 @@ proptest! {
 fn dc_only_blocks_are_flat_and_exact() {
     let mut blk = [0i16; 64];
     blk[0] = -40;
-    let q = [4.0f32; 64];
+    let q = [4i32; 64];
     for n in [8usize, 4, 2, 1] {
         assert!(run(n, n, &blk, &q).iter().all(|&p| p == 108), "n={n}");
-        assert!(run(n, 8 / n, &blk, &q).iter().all(|&p| p == 108), "n={n}");
     }
 }
 
@@ -123,8 +117,8 @@ fn dc_only_blocks_are_flat_and_exact() {
 fn a_single_horizontal_frequency_varies_only_across() {
     let mut blk = [0i16; 64];
     blk[1] = 50;
-    let out = run(8, 8, &blk, &[1.0; 64]);
+    let out = run(8, 8, &blk, &[1; 64]);
     assert!(out[0] > out[7]);
     assert!(out.chunks(8).all(|row| row == &out[..8]));
-    assert_eq!(out, reference(8, 8, &blk, &[1.0; 64]));
+    assert_eq!(out, reference(8, 8, &blk, &[1; 64]));
 }

@@ -181,10 +181,15 @@ impl Image {
     /// True when the last band is alpha by the reference library's rule: 2 bands for grey
     /// interpretations, 4 for colour ones (`image_hasalpha`).
     pub fn has_alpha(&self) -> bool {
-        match self.interpretation {
-            Interpretation::BW | Interpretation::Grey16 => self.bands == 2,
-            Interpretation::Cmyk => self.bands == 5,
-            _ => self.bands == 4,
-        }
+        has_alpha(self.interpretation, self.bands)
+    }
+}
+
+/// [`Image::has_alpha`] for an image of `bands` bands understood as `interpretation`.
+pub fn has_alpha(interpretation: Interpretation, bands: u32) -> bool {
+    match interpretation {
+        Interpretation::BW | Interpretation::Grey16 => bands == 2,
+        Interpretation::Cmyk => bands == 5,
+        _ => bands == 4,
     }
 }

@@ -3,7 +3,7 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use super::geom::{Coefs, Geometry};
+use super::geom::{CoefPlane, Coefs, Geometry};
 use swath_core::{Executor, Job};
 
 /// A run of `len` consecutive blocks of the scan starting at block `start`: `a[a_from..]` then
@@ -28,7 +28,22 @@ impl Part {
     }
 }
 
-/// Phase D: copies every block of the runs to its place, in parallel bands of block rows.
+/// The decoded block that goes to plane block `at` of the component whose first slot is
+/// `first`, if any run holds it, with its DC coefficient corrected by the run's offset.
+fn source(geo: &Geometry, parts: &[Part], first: usize, bw: usize, at: usize) -> Option<[i16; 64]> {
+    let seq = geo.seq_of(first, at % bw, at / bw)?;
+    let p = parts.partition_point(|p| p.start <= seq);
+    let part = parts.get(p.checked_sub(1)?)?;
+    if seq - part.start >= part.len {
+        return None;
+    }
+    let mut blk = *part.get(seq - part.start)?;
+    blk[0] = blk[0].wrapping_add(part.dc_off[geo.slots[first].scomp]);
+    Some(blk)
+}
+
+/// Phase D: copies every block of the runs to its place (only the DC coefficient into a
+/// DC-only plane), in parallel bands of block rows.
 pub(crate) fn scatter<E: Executor + ?Sized>(
     exec: &E,
     geo: &Geometry,
@@ -41,28 +56,32 @@ pub(crate) fn scatter<E: Executor + ?Sized>(
         let Some(first) = geo.slots.iter().position(|s| s.comp == c) else {
             continue;
         };
-        let (bw, scomp) = (coefs.bw[c], geo.slots[first].scomp);
-        let rows = coefs.bh[c].div_ceil(parts_n).max(1);
-        for (j, chunk) in plane.chunks_mut(rows * bw).enumerate() {
-            jobs.push(Box::new(move || {
-                for (i, dst) in chunk.iter_mut().enumerate() {
-                    let at = j * rows * bw + i;
-                    let Some(seq) = geo.seq_of(first, at % bw, at / bw) else {
-                        continue;
-                    };
-                    let p = parts.partition_point(|p| p.start <= seq);
-                    let Some(part) = p.checked_sub(1).and_then(|p| parts.get(p)) else {
-                        continue;
-                    };
-                    if seq - part.start >= part.len {
-                        continue;
-                    }
-                    if let Some(src) = part.get(seq - part.start) {
-                        *dst = *src;
-                        dst[0] = dst[0].wrapping_add(part.dc_off[scomp]);
-                    }
+        let bw = coefs.bw[c];
+        let per = coefs.bh[c].div_ceil(parts_n).max(1) * bw;
+        let src = move |at: usize| source(geo, parts, first, bw, at);
+        match plane {
+            CoefPlane::Full(plane) => {
+                for (j, chunk) in plane.chunks_mut(per).enumerate() {
+                    jobs.push(Box::new(move || {
+                        for (i, dst) in chunk.iter_mut().enumerate() {
+                            if let Some(b) = src(j * per + i) {
+                                *dst = b;
+                            }
+                        }
+                    }));
                 }
-            }));
+            }
+            CoefPlane::Dc(plane) => {
+                for (j, chunk) in plane.chunks_mut(per).enumerate() {
+                    jobs.push(Box::new(move || {
+                        for (i, dst) in chunk.iter_mut().enumerate() {
+                            if let Some(b) = src(j * per + i) {
+                                *dst = b[0];
+                            }
+                        }
+                    }));
+                }
+            }
         }
     }
     exec.run(jobs);

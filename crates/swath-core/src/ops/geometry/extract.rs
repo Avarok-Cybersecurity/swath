@@ -27,13 +27,24 @@ pub(crate) fn window(
     height: i32,
     domain: &'static str,
 ) -> Result<Image, Error> {
+    let (w, h, b) = dims(img);
+    let (l, t, ow, oh) = check_window((w, h), (left, top, width, height), domain)?;
+    let pixels = map_pixels!(img.pixels(), |v| crop(v, w * b, l * b, t, ow * b, oh));
+    rebuild(img, ow, oh, b, img.interpretation, pixels)
+}
+
+/// The checks of `extract_area` on a `w × h` image: the window as (left, top, width, height).
+pub fn check_window(
+    (w, h): (usize, usize),
+    (left, top, width, height): (i32, i32, i32, i32),
+    domain: &'static str,
+) -> Result<(usize, usize, usize, usize), Error> {
     if width < 1 {
         return Err(Error::new(domain, "parameter width not set"));
     }
     if height < 1 {
         return Err(Error::new(domain, "parameter height not set"));
     }
-    let (w, h, b) = dims(img);
     let inside = left >= 0
         && top >= 0
         && left as i64 + width as i64 <= w as i64
@@ -41,9 +52,7 @@ pub(crate) fn window(
     if !inside {
         return Err(Error::new(domain, "bad extract area"));
     }
-    let (l, t, ow, oh) = (left as usize, top as usize, width as usize, height as usize);
-    let pixels = map_pixels!(img.pixels(), |v| crop(v, w * b, l * b, t, ow * b, oh));
-    rebuild(img, ow, oh, b, img.interpretation, pixels)
+    Ok((left as usize, top as usize, width as usize, height as usize))
 }
 
 fn crop<T: Copy>(

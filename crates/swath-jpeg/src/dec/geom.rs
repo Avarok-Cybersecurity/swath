@@ -117,41 +117,44 @@ impl Geometry {
     }
 }
 
-/// `STORE[k]`: where the `k`-th coefficient in zig-zag order is stored within a block.
-/// Blocks are stored column-major (`S[u · 8 + v]` holds horizontal frequency `u`, vertical
-/// frequency `v`): the inverse DCT then loads its first pass contiguously.
-pub(crate) const STORE: [u8; 64] = {
-    let mut t = [0u8; 64];
-    let mut k = 0;
-    while k < 64 {
-        let nat = crate::tables::ZIGZAG[k];
-        t[k] = (nat % 8) * 8 + nat / 8;
-        k += 1;
-    }
-    t
-};
+/// `STORE[k]`: where the `k`-th coefficient in zig-zag order is stored within a block: natural
+/// (row-major) order, `S[v · 8 + u]` holding vertical frequency `v`, horizontal frequency `u`,
+/// so that the inverse DCT's first (vertical) pass loads each frequency row contiguously.
+pub(crate) const STORE: [u8; 64] = crate::tables::ZIGZAG;
 
-/// Converts a natural-order (row-major) table to the block storage order.
-pub(crate) fn to_store<T: Copy>(natural: &[T; 64]) -> [T; 64] {
-    core::array::from_fn(|i| natural[(i % 8) * 8 + i / 8])
+/// One component's quantised coefficients, blocks in [`STORE`] order.
+#[derive(Clone, Debug)]
+pub(crate) enum CoefPlane {
+    /// Every coefficient of every block.
+    Full(Vec<[i16; 64]>),
+    /// Only the DC coefficient of every block: at 1/8 scale nothing else reaches the output.
+    Dc(Vec<i16>),
 }
 
-/// Quantised coefficients of every component, one plane of whole MCUs each, blocks in
-/// [`STORE`] order.
+/// Quantised coefficients of every component, one plane of whole MCUs each.
 #[derive(Clone, Debug)]
 pub(crate) struct Coefs {
-    pub(crate) planes: Vec<Vec<[i16; 64]>>,
+    pub(crate) planes: Vec<CoefPlane>,
     pub(crate) bw: Vec<usize>,
     pub(crate) bh: Vec<usize>,
 }
 
 impl Coefs {
-    /// Zeroed planes for `frame`.
-    pub(crate) fn new(frame: &Frame) -> Self {
+    /// Zeroed planes for `frame`; component `c` keeps only DC coefficients when `dc_only[c]`.
+    pub(crate) fn new(frame: &Frame, dc_only: &[bool]) -> Self {
         let n = frame.comps.len();
         let bw: Vec<usize> = (0..n).map(|c| frame.plane_bw(c)).collect();
         let bh: Vec<usize> = (0..n).map(|c| frame.plane_bh(c)).collect();
-        let planes = (0..n).map(|c| vec![[0i16; 64]; bw[c] * bh[c]]).collect();
+        let planes = (0..n)
+            .map(|c| {
+                let blocks = bw[c] * bh[c];
+                if dc_only.get(c) == Some(&true) {
+                    CoefPlane::Dc(vec![0i16; blocks])
+                } else {
+                    CoefPlane::Full(vec![[0i16; 64]; blocks])
+                }
+            })
+            .collect();
         Self { planes, bw, bh }
     }
 }

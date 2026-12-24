@@ -1,8 +1,12 @@
 //! Filter adapters to `swath_core::ops`.
-use swath_core::ops::{self as core, Mask};
+use std::sync::Arc;
+
+use swath_core::ops::{self as core, ConvRows, Mask};
+use swath_core::strip::RowSource;
 use swath_core::{Error, Executor, Image, Pixels};
 
 use super::enums::precision;
+use crate::ops::check::Fused;
 use crate::ops::{Precision, SharpenOptions};
 
 /// `gaussblur`.
@@ -58,4 +62,15 @@ pub(crate) fn conv(
     ex: &dyn Executor,
 ) -> Result<Image, Error> {
     core::conv(img, &mask(m, scale, offset)?, precision(p), ex)
+}
+
+/// [`conv`] as rows, where the exact uchar kernel takes the mask.
+pub(crate) fn conv_rows(
+    src: Arc<dyn RowSource>,
+    m: &Image,
+    (scale, offset): (f64, f64),
+    p: Precision,
+) -> Fused {
+    let rows = ConvRows::new(src, &mask(m, scale, offset)?, precision(p))?;
+    Ok(rows.map(|r| Arc::new(r) as Arc<dyn RowSource>))
 }

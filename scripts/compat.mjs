@@ -73,7 +73,7 @@ files.set('docs/COMPAT.md', [
   HEADER,
   '# Compatibility with the `libvips` crate 2.3.0',
   '',
-  'Function-by-function status of swath against the `libvips` crate 2.3.0, the Rust binding of libvips: which calls behave the same, which differ and how, and which are absent. Migrating is one line in Cargo.toml: `libvips = { package = "swath", version = "0.1" }`.',
+  'Function-by-function status of swath against the `libvips` crate 2.3.0, the Rust binding of libvips: which calls behave the same, which differ and how, and which are absent. Migrating is one line in Cargo.toml: `libvips = { package = "swath", version = "0.2" }`.',
   'Status values: **same** (the same result for the same call), **differs: how**, **not yet**',
   '(present, returns the op error) and **absent in 0.1** (not defined: code calling it does not',
   'compile, which is more honest than a runtime error).',

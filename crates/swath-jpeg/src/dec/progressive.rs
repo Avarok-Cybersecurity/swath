@@ -4,7 +4,7 @@ use super::bits::{extend, BitReader};
 use super::block::{Corrupt, Status};
 use super::err;
 use super::geom::STORE;
-use super::geom::{Coefs, Geometry};
+use super::geom::{CoefPlane, Coefs, Geometry};
 use super::huffman::Huff;
 use super::parse::Scan;
 use swath_core::Error;
@@ -175,7 +175,11 @@ pub(crate) fn decode_scan(
                     ..status
                 });
             };
-            let Some(blk) = coefs.planes[slot.comp].get_mut(at) else {
+            // Never DC-only: refinement scans read the coefficients earlier scans stored.
+            let CoefPlane::Full(plane) = &mut coefs.planes[slot.comp] else {
+                continue;
+            };
+            let Some(blk) = plane.get_mut(at) else {
                 continue;
             };
             let res = match (scan.ss, scan.ah) {

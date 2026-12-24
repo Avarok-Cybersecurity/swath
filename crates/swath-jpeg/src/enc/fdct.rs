@@ -1,143 +1,142 @@
-//! Forward 8×8 DCT by the Arai–Agui–Nakajima factorisation (1988), in `f32`.
+//! Forward 8×8 DCT in integer arithmetic: the accurate-integer ("islow") method of the IJG
+//! library, after Loeffler, Ligtenberg and Moschytz (1989): 12 multiplies per 1-D pass,
+//! constants in 13-bit fixed point, two extra bits of precision kept between the passes.
 //!
-//! The transform is left unnormalised: output `(u, v)` equals the T.81 A.3.3 coefficient
-//! `F(u, v)` times `8 · s(u) · s(v)`, with `s(0) = 1` and `s(k) = √2 · cos(kπ/16)`. That factor
-//! is folded into the quantiser divisors ([`scale`]), so the transform needs only 5 multiplies
-//! per 1-D pass.
+//! The output equals 8 · F(u, v) of T.81 A.3.3 to within rounding; the factor 8 is folded
+//! into the quantiser divisors. The row pass is applied first, then the column pass, each
+//! rounding once (half up), as in the IJG code, so the coefficients are those of that method.
+//!
+//! Each pass runs on 8 lines at once in 16-bit vector lanes (one line per lane, after an 8×8
+//! transpose); products are widened to 32 bits, rounded, and narrowed back. For level-shifted
+//! 8-bit samples every 16-bit intermediate is in range: pass-1 outputs lie in [−4096, 4080],
+//! and every pass-2 sum of eight of them (`t10 ± t11`, `t12 + t13`, `t4 + t5 + t6 + t7`) in
+//! [−32 768, 32 640], the extremes reached by blocks of −128 and 127 (found by maximising each
+//! output's weights over the sample range).
+use wide::{i16x8, i32x8};
 
-/// `s(k) = √2 · cos(kπ/16)` for `k ≥ 1`, and `s(0) = 1`.
-const AAN: [f32; 8] = [
-    1.0,
-    1.387_039_8,
-    1.306_563,
-    1.175_875_6,
-    1.0,
-    0.785_694_96,
-    0.541_196_1,
-    0.275_899_38,
-];
+/// Fractional bits of the multiplier constants.
+const CONST_BITS: i32 = 13;
+/// Extra bits kept between the passes.
+const PASS1_BITS: i32 = 2;
 
-/// The factor by which output `(u, v)` (row-major, natural order) exceeds `F(u, v)`.
-pub(crate) fn scale(u: usize, v: usize) -> f32 {
-    8.0 * AAN[u] * AAN[v]
+/// `round(c · 2^13)` for the multipliers of the factorisation.
+pub(crate) const C0_298: i16 = 2446;
+pub(crate) const C0_390: i16 = 3196;
+pub(crate) const C0_541: i16 = 4433;
+pub(crate) const C0_765: i16 = 6270;
+pub(crate) const C0_899: i16 = 7373;
+pub(crate) const C1_175: i16 = 9633;
+pub(crate) const C1_501: i16 = 12299;
+pub(crate) const C1_847: i16 = 15137;
+pub(crate) const C1_961: i16 = 16069;
+pub(crate) const C2_053: i16 = 16819;
+pub(crate) const C2_562: i16 = 20995;
+pub(crate) const C3_072: i16 = 25172;
+
+/// `c` in every lane (built at compile time; a runtime splat is not hoisted out of loops).
+const fn lanes(c: i16) -> i16x8 {
+    i16x8::new([c; 8])
 }
 
-/// One 1-D AAN pass over the 8 values at `d[base + k * step]`.
+/// `x · c` per lane, widened to 32 bits.
 #[inline(always)]
-fn pass(d: &mut [f32; 64], base: usize, step: usize) {
-    let at = |k: usize| base + k * step;
-    let t0 = d[at(0)] + d[at(7)];
-    let t7 = d[at(0)] - d[at(7)];
-    let t1 = d[at(1)] + d[at(6)];
-    let t6 = d[at(1)] - d[at(6)];
-    let t2 = d[at(2)] + d[at(5)];
-    let t5 = d[at(2)] - d[at(5)];
-    let t3 = d[at(3)] + d[at(4)];
-    let t4 = d[at(3)] - d[at(4)];
+fn mul(x: i16x8, c: i16) -> i32x8 {
+    x.mul_widen(match c {
+        C0_298 => const { lanes(C0_298) },
+        C0_390 => const { lanes(C0_390) },
+        C0_541 => const { lanes(C0_541) },
+        C0_765 => const { lanes(C0_765) },
+        C0_899 => const { lanes(C0_899) },
+        C1_175 => const { lanes(C1_175) },
+        C1_501 => const { lanes(C1_501) },
+        C1_847 => const { lanes(C1_847) },
+        C1_961 => const { lanes(C1_961) },
+        C2_053 => const { lanes(C2_053) },
+        C2_562 => const { lanes(C2_562) },
+        _ => const { lanes(C3_072) },
+    })
+}
+
+/// `2^(shift − 1)`: the rounding term of a pass's descaling.
+#[inline(always)]
+fn half(shift: i32) -> i32x8 {
+    if shift == CONST_BITS - PASS1_BITS {
+        const { i32x8::new([1 << (CONST_BITS - PASS1_BITS - 1); 8]) }
+    } else {
+        const { i32x8::new([1 << (CONST_BITS + PASS1_BITS - 1); 8]) }
+    }
+}
+
+/// Shifts a product sum that already includes its rounding term right by `shift` and narrows
+/// it to 16 bits.
+#[inline(always)]
+fn descale(x: i32x8, shift: i32) -> i16x8 {
+    // In range by the bounds above, so saturating equals truncating (and has a vector form).
+    i16x8::from_i32x8_saturate(x >> shift)
+}
+
+/// One pass over 8 lines: `d[k]` holds input `k` of every line; returns output `u` of every
+/// line. Pass 1 keeps `PASS1_BITS` extra bits; pass 2 removes them.
+#[inline(always)]
+fn pass(d: [i16x8; 8], first: bool) -> [i16x8; 8] {
+    let t0 = d[0] + d[7];
+    let t7 = d[0] - d[7];
+    let t1 = d[1] + d[6];
+    let t6 = d[1] - d[6];
+    let t2 = d[2] + d[5];
+    let t5 = d[2] - d[5];
+    let t3 = d[3] + d[4];
+    let t4 = d[3] - d[4];
 
     let t10 = t0 + t3;
     let t13 = t0 - t3;
     let t11 = t1 + t2;
     let t12 = t1 - t2;
-    d[at(0)] = t10 + t11;
-    d[at(4)] = t10 - t11;
-    let z1 = (t12 + t13) * core::f32::consts::FRAC_1_SQRT_2;
-    d[at(2)] = t13 + z1;
-    d[at(6)] = t13 - z1;
+    let (o0, o4, shift) = if first {
+        (
+            (t10 + t11) << PASS1_BITS,
+            (t10 - t11) << PASS1_BITS,
+            CONST_BITS - PASS1_BITS,
+        )
+    } else {
+        let half = const { lanes(1 << (PASS1_BITS - 1)) };
+        (
+            (t10 + t11 + half) >> PASS1_BITS,
+            (t10 - t11 + half) >> PASS1_BITS,
+            CONST_BITS + PASS1_BITS,
+        )
+    };
+    // z1 and z5 enter every output that uses them exactly once, so they carry the rounding term.
+    let z1 = mul(t12 + t13, C0_541) + half(shift);
+    let o2 = descale(z1 + mul(t13, C0_765), shift);
+    let o6 = descale(z1 - mul(t12, C1_847), shift);
 
-    let o10 = t4 + t5;
-    let o11 = t5 + t6;
-    let o12 = t6 + t7;
-    let z5 = (o10 - o12) * 0.382_683_43;
-    let z2 = 0.541_196_1 * o10 + z5;
-    let z4 = 1.306_563 * o12 + z5;
-    let z3 = o11 * core::f32::consts::FRAC_1_SQRT_2;
-    let z11 = t7 + z3;
-    let z13 = t7 - z3;
-    d[at(5)] = z13 + z2;
-    d[at(3)] = z13 - z2;
-    d[at(1)] = z11 + z4;
-    d[at(7)] = z11 - z4;
+    let z3 = t4 + t6;
+    let z4 = t5 + t7;
+    let z5 = mul(z3 + z4, C1_175) + half(shift);
+    let a1 = mul(t4 + t7, C0_899);
+    let a2 = mul(t5 + t6, C2_562);
+    let a3 = z5 - mul(z3, C1_961);
+    let a4 = z5 - mul(z4, C0_390);
+    let o1 = descale(mul(t7, C1_501) - a1 + a4, shift);
+    let o3 = descale(mul(t6, C3_072) - a2 + a3, shift);
+    let o5 = descale(mul(t5, C2_053) - a2 + a4, shift);
+    let o7 = descale(mul(t4, C0_298) - a1 + a3, shift);
+    [o0, o1, o2, o3, o4, o5, o6, o7]
 }
 
-/// Transforms one block of level-shifted samples in place (row-major, natural order).
-pub(crate) fn forward(d: &mut [f32; 64]) {
-    for row in 0..8 {
-        pass(d, row * 8, 1);
-    }
-    for col in 0..8 {
-        pass(d, col, 8);
+/// Transforms one block of level-shifted samples (row `y` is `block[y]`) into `out[v][u]`, natural
+/// order, scaled by 8. Every output fits 16 bits (|8·F(u, v)| ≤ 8 · 2048).
+#[inline(always)]
+pub(crate) fn forward(block: [&[i16; 8]; 8], out: &mut [[i16; 8]; 8]) {
+    let rows = block.map(|r| i16x8::new(*r));
+    let pass1 = pass(i16x8::transpose(rows), true);
+    let pass2 = pass(i16x8::transpose(pass1), false);
+    for (o, v) in out.iter_mut().zip(pass2) {
+        *o = v.to_array();
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use core::f64::consts::PI;
-
-    /// T.81 A.3.3 by its definition, in `f64`.
-    fn reference(s: &[f32; 64]) -> [f64; 64] {
-        let c = |k: usize| {
-            if k == 0 {
-                core::f64::consts::FRAC_1_SQRT_2
-            } else {
-                1.0
-            }
-        };
-        let mut out = [0.0; 64];
-        for v in 0..8 {
-            for u in 0..8 {
-                let mut sum = 0.0;
-                for y in 0..8 {
-                    for x in 0..8 {
-                        let cx = libm::cos((2 * x + 1) as f64 * u as f64 * PI / 16.0);
-                        let cy = libm::cos((2 * y + 1) as f64 * v as f64 * PI / 16.0);
-                        sum += s[y * 8 + x] as f64 * cx * cy;
-                    }
-                }
-                out[v * 8 + u] = 0.25 * c(u) * c(v) * sum;
-            }
-        }
-        out
-    }
-
-    fn check(block: [f32; 64]) {
-        let expect = reference(&block);
-        let mut got = block;
-        forward(&mut got);
-        for v in 0..8 {
-            for u in 0..8 {
-                let g = got[v * 8 + u] as f64 / scale(v, u) as f64;
-                let e = expect[v * 8 + u];
-                assert!((g - e).abs() < 2e-3, "({u},{v}) got {g} expected {e}");
-            }
-        }
-    }
-
-    #[test]
-    fn matches_the_definition_on_extremes_and_ramps() {
-        check([127.0; 64]);
-        check([-128.0; 64]);
-        check(core::array::from_fn(|i| (i % 8) as f32 * 30.0 - 105.0));
-        check(core::array::from_fn(|i| (i / 8) as f32 * 30.0 - 105.0));
-        check(core::array::from_fn(|i| {
-            if (i + i / 8) % 2 == 0 {
-                127.0
-            } else {
-                -128.0
-            }
-        }));
-    }
-
-    #[test]
-    fn matches_the_definition_on_pseudo_random_blocks() {
-        let mut seed = 0x1234_5678u32;
-        for _ in 0..200 {
-            let block = core::array::from_fn(|_| {
-                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                (seed >> 24) as f32 - 128.0
-            });
-            check(block);
-        }
-    }
-}
+#[path = "fdct_tests.rs"]
+mod tests;

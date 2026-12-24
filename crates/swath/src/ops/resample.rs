@@ -1,5 +1,5 @@
 //! resize, reduce, shrink and their one-axis forms.
-use super::check::{optional, or, required, run};
+use super::check::{fused, optional, or, required, run};
 use super::{
     ReduceOptions, ReducehOptions, ReducevOptions, ResizeOptions, ShrinkOptions, ShrinkhOptions,
     ShrinkvOptions,
@@ -63,9 +63,12 @@ pub fn reduce_with_opts(
         ReduceOptions::default().gap,
     );
     let k = reduce_options.kernel;
-    run(Error::ReduceError, |ex| {
-        be::reduce(inp.as_image(), hshrink, vshrink, k, gap, ex)
-    })
+    fused(
+        Error::ReduceError,
+        inp,
+        |src| be::reduce_rows(src, hshrink, vshrink, k, gap),
+        |ex| be::reduce(inp.as_image(), hshrink, vshrink, k, gap, ex),
+    )
 }
 
 /// Reduces horizontally by `hshrink`.
@@ -87,9 +90,12 @@ pub fn reduceh_with_opts(
         ReducehOptions::default().gap,
     );
     let k = reduceh_options.kernel;
-    run(Error::ReducehError, |ex| {
-        be::reduce(inp.as_image(), hshrink, 1.0, k, gap, ex)
-    })
+    fused(
+        Error::ReducehError,
+        inp,
+        |src| be::reduce_rows(src, hshrink, 1.0, k, gap),
+        |ex| be::reduce(inp.as_image(), hshrink, 1.0, k, gap, ex),
+    )
 }
 
 /// Reduces vertically by `vshrink`.
@@ -111,9 +117,12 @@ pub fn reducev_with_opts(
         ReducevOptions::default().gap,
     );
     let k = reducev_options.kernel;
-    run(Error::ReducevError, |ex| {
-        be::reduce(inp.as_image(), 1.0, vshrink, k, gap, ex)
-    })
+    fused(
+        Error::ReducevError,
+        inp,
+        |src| be::reduce_rows(src, 1.0, vshrink, k, gap),
+        |ex| be::reduce(inp.as_image(), 1.0, vshrink, k, gap, ex),
+    )
 }
 
 /// Box-shrinks by `hshrink` × `vshrink` (fractional factors add a Lanczos3 residual).

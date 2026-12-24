@@ -1,12 +1,12 @@
 //! Each contender turns input bytes into output bytes for a [`Job`].
 mod imagers;
-mod swath_api;
-mod vips;
+pub mod swath_api;
+pub mod vips;
 
-use crate::workloads::{Job, MASK, MASK_SCALE};
+use crate::workloads::{Input, Job, MASK, MASK_SCALE};
 
 /// A contender's entry point.
-pub type Run = fn(&Job, &[u8]) -> Vec<u8>;
+pub type Run = fn(&Job, Input, &[u8]) -> Vec<u8>;
 
 /// Looks a contender up by its command-line name.
 pub fn pick(name: &str) -> Option<Run> {

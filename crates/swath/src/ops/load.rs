@@ -31,8 +31,7 @@ fn expect(format: Format, bytes: &[u8]) -> std::result::Result<(), Failed> {
 
 fn load_bytes(format: Format, bytes: &[u8], load: &Load, err: Error) -> Result<VipsImage> {
     expect(format, bytes).map_err(or(err))?;
-    let image = foreign::decode(format, bytes, load).map_err(or(err))?;
-    Ok(image.into())
+    foreign::decode(format, bytes, load).map_err(or(err))
 }
 
 fn load_file(format: Format, filename: &str, load: &Load, err: Error) -> Result<VipsImage> {
