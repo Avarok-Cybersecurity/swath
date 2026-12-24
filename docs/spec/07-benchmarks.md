@@ -58,7 +58,7 @@ which streams without temporaries.
 ## 3. Reproduction on this machine
 
 Machine: Apple **M3 Max**, 16 cores (`hw.ncpu`), 64 GB, macOS (Darwin 27.2). Shared with other
-agents — load average given per run set. Tools: `vips` 8.19.0 (Homebrew), sharp 0.35.6 (libvips
+jobs — load average given per run set. Tools: `vips` 8.19.0 (Homebrew), sharp 0.35.6 (libvips
 8.18.8, called from node; each timing includes ~50 ms node start-up).
 
 Input generated (scratch only, deleted afterwards): 5000 x 5000 x 3 uchar sRGB, band 0 = band 2
