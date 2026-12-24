@@ -42,7 +42,9 @@ impl Executor for Reversed {
 
 pub fn image(w: u32, h: u32, b: u32, seed: u32) -> Image {
     let px = (0..w * h * b)
-        .map(|i| ((i.wrapping_mul(2_654_435_761) ^ seed) >> 7) as u8 / 2 + (i % w) as u8)
+        .map(|i| {
+            (((i.wrapping_mul(2_654_435_761) ^ seed) >> 7) as u8 / 2).wrapping_add((i % w) as u8)
+        })
         .collect();
     Image::new(w, h, b, Interpretation::Multiband, Pixels::U8(px)).unwrap()
 }

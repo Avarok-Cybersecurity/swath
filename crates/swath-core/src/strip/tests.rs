@@ -51,3 +51,27 @@ fn only_uchar_images_are_read_as_rows() {
     .unwrap();
     assert!(ImageRows::new(Arc::new(f)).is_err());
 }
+
+#[test]
+fn crop_band_starts_inside_the_window() {
+    // An in-place source hands out its whole image from row 0, above a window at top 3.
+    let img = image(9, 7, 3);
+    let src: Arc<dyn RowSource> = Arc::new(ImageRows::new(img.clone()).unwrap());
+    let crop = CropRows::new(src, 2, 3, 5, 4);
+    let want = crate::ops::extract_area(&img, 2, 3, 5, 4).unwrap();
+    let Pixels::U8(want) = want.pixels() else {
+        unreachable!()
+    };
+    let mut cursor = crop.cursor();
+    for y0 in 0..4 {
+        let rows = cursor.rows(y0, 4);
+        assert!(
+            rows.first() <= y0,
+            "band starts at {} after {y0}",
+            rows.first()
+        );
+        for y in y0..4 {
+            assert_eq!(rows.row(y), &want[y * 15..(y + 1) * 15]);
+        }
+    }
+}

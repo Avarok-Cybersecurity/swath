@@ -82,7 +82,7 @@ struct CropCursor<'a> {
 impl Cursor for CropCursor<'_> {
     fn rows(&mut self, y0: usize, y1: usize) -> Rows<'_> {
         let (top, dx, len) = (self.top, self.dx, self.len);
-        self.up.rows(y0 + top, y1 + top).shifted(top, dx, len)
+        self.up.rows(y0 + top, y1 + top).shifted(y0, top, dx, len)
     }
 }
 
