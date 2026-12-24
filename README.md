@@ -171,7 +171,7 @@ Machine: Apple M3 Max, 16 cores, 64 GB, Darwin 27.2.0, rustc 1.100.1 (20ddd0171 
 
 - **More than 1.3× everywhere.** On one thread, five of the eighteen rows reach 1.3× or more; the slowest is libvips'
   benchmark shape on the square photo at 1.17×. PNG thumbnails are bound by inflating the file (1.22×–1.29×).
-- **PNG file size.** swath's PNG output is 6%–10% larger than libvips' at the same settings (a different deflate match
+- **PNG file size.** swath's PNG output is 5%–10% larger than libvips' at the same settings (a different deflate match
   finder). `image` 0.25 re-encodes these PNGs about 3× faster than swath and writes smaller files.
 - **Other machines.** Measured on one Apple M3 Max (16 cores); x86 and smaller core counts are not yet measured.
 - **Other inputs.** Three camera photos (two 4:2:0 JPEGs and one 4:2:2), and the same photos as PNG; progressive JPEGs,

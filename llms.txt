@@ -36,7 +36,7 @@ https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/COMPAT.md
 - Default threads: 4.5x-8.9x faster than libvips on JPEG pipelines (one JPEG is decoded on every
   core), 1.35x-10.7x on PNG pipelines; JPEG thumbnails 6.4x-10.0x faster than fast_image_resize 6.2
   with image 0.25.
-- Limits: PNG output is 6%-10% larger than libvips'; image 0.25 re-encodes PNG faster than swath.
+- Limits: PNG output is 5%-10% larger than libvips'; image 0.25 re-encodes PNG faster than swath.
 - Tables: https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/BENCHMARKS.md
 
 ## Docs
