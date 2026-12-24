@@ -12,9 +12,9 @@ language = "en"
 
 # swath is written by Thomas Braun and published by Avarok. The person's @id is the one
 # thomaspbraun.com declares (https://thomaspbraun.com/#person), so both sites name one entity.
-# site/build.mjs requires kind = "person" with an organization.
+# GeoHarness's project generator requires kind = "person" with an organization.
 # sameAs is the one list of the author's profiles: the JSON-LD Person carries it, and the footer's
-# X link (rel="me") is its x.com entry, which site/build.mjs requires.
+# X link (rel="me") is its x.com entry, which GeoHarness's project generator requires.
 [identity]
 kind = "person"
 name = "Thomas Braun"
@@ -49,7 +49,7 @@ group = "other"
 tokens = ["*"]
 allow = ["/"]
 
-# site/dist is gitignored, so each page is dated by the markdown it is generated from. site/build.mjs
+# site-dist is gitignored, so each page is dated by the markdown it is generated from. GeoHarness's project generator
 # reads this table too: it fails when a page has no entry, and prints the same date on the page.
 # One route per markdown file: README.md is "/", docs/X.md is "/docs/x/" (lower case), for every
 # directory in refresh.toml docsDirs. "/docs/" lists every docs directory's files.
