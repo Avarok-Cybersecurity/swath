@@ -578,7 +578,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "swath"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "num-derive",
  "num-traits",
@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "swath-codecs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -604,7 +604,7 @@ dependencies = [
 
 [[package]]
 name = "swath-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fast_image_resize",
  "libm",
@@ -615,7 +615,7 @@ dependencies = [
 
 [[package]]
 name = "swath-jpeg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jpeg-decoder",
  "jpeg-encoder",
