@@ -1,22 +1,13 @@
-# site/build.mjs reads this file (GeoHarness does not). Values the template cannot derive.
+# GeoHarness reads this file for its project generator (adapter project). Values the template cannot derive.
 manifest = "crates/swath/Cargo.toml"
 contact = "contact@avarok.net"
 docsDirs = ["docs", "docs/design", "docs/compat"]
 docsDescription = "The {name} documentation: function-by-function compatibility with the {replaces.name} crate {replaces.version}, design notes, the proof plan and the benchmark method."
 homeCards = ["How it works", "What this does not prove"]
 
-[replaces]
-name = "libvips"
-version = "2.3.0"
-license = "MIT bindings over the LGPL-2.1-or-later libvips 8.19"
-
 [software]
 programmingLanguage = ["Rust", "WebAssembly"]
 applicationSubCategory = "Rust library"
-
-[accent]
-light = "#0e7490"
-dark = "#22d3ee"
 
 [hero]
 headline = "A drop-in for the {replaces.name} crate. Faster than libvips on one thread, {stat3} on all cores."
