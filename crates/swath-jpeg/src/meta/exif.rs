@@ -39,7 +39,7 @@ impl Tiff<'_> {
 
     fn rational(&self, at: usize) -> Option<f64> {
         let (n, d) = (self.u32(at)?, self.u32(at.checked_add(4)?)?);
-        (d != 0).then(|| n as f64 / d as f64)
+        (d != 0).then_some(n as f64 / d as f64)
     }
 }
 
