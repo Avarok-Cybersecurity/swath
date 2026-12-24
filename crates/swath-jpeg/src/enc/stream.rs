@@ -14,16 +14,16 @@ use swath_core::{Executor, Job};
 use super::bits::{BitString, BitWriter};
 use super::blocks::Strip;
 use super::entropy::{self, Coder, SLOTS};
+use super::feed::Source;
 use super::frame::Frame;
 use super::huff::CodeTable;
-use super::options::EncodeInput;
 use super::quant::Quant;
 use super::scan;
 
 /// The entropy-coded segment of the scan, stuffed and padded.
 pub(crate) fn encode<E: Executor + ?Sized>(
     exec: &E,
-    input: &EncodeInput<'_>,
+    input: &Source<'_>,
     frame: &Frame,
     quant: &Quant,
     tables: &[CodeTable; SLOTS],
@@ -47,17 +47,23 @@ pub(crate) fn encode<E: Executor + ?Sized>(
 
 /// MCU rows `first..end` as a raw bit string.
 fn rows_coded(
-    input: &EncodeInput<'_>,
+    input: &Source<'_>,
     frame: &Frame,
     quant: &Quant,
     tables: &[CodeTable; SLOTS],
     (first, end): (usize, usize),
 ) -> BitString {
     let mut strip = Strip::new(frame);
+    let mut reader = input.reader();
     let mut row = vec![[0i16; 64]; frame.mcux * frame.per_mcu];
     let mut preds = [0i16; 3];
     if first > 0 {
-        strip.fill(input, frame, first - 1);
+        strip.fill(
+            reader.mcu_row(frame, first - 1),
+            input.colour,
+            frame,
+            first - 1,
+        );
         strip.transform_row(frame, quant, first - 1, &mut row);
         preds = scan::preds_at(frame, &row, frame.mcux, 0);
     }
@@ -65,7 +71,7 @@ fn rows_coded(
     w.with_bits(|w| {
         let mut c = Coder { w, tables };
         for r in first..end {
-            strip.fill(input, frame, r);
+            strip.fill(reader.mcu_row(frame, r), input.colour, frame, r);
             strip.transform_row(frame, quant, r, &mut row);
             preds = entropy::mcus(&mut c, frame, &row, (0, frame.mcux), preds, 0);
         }
@@ -75,7 +81,11 @@ fn rows_coded(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{blocks, code_tables, huff::HuffSpec, options::InputColour};
+    use super::super::{
+        blocks, code_tables,
+        huff::HuffSpec,
+        options::{EncodeInput, InputColour},
+    };
     use super::*;
     use crate::tables;
     use swath_core::image::Metadata;
@@ -117,6 +127,7 @@ mod tests {
             };
             let frame = Frame::new(w, h, true, sub);
             let quant = Quant::new(75);
+            let input = Source::slice(&input);
             let coefs = blocks::coefficients(&Sequential, &input, &frame, &quant);
             let stored = scan::encode(&Sequential, &frame, &coefs, 0, &codes);
             for parts in [1, 2, 3, 7] {

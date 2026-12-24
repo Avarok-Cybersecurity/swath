@@ -13,9 +13,11 @@ use swath_core::Executor;
 
 use super::colour;
 use super::fdct;
+use super::feed::Source;
 use super::frame::Frame;
-use super::options::{EncodeInput, InputColour};
+use super::options::InputColour;
 use super::quant::Quant;
+use swath_core::strip::Rows;
 
 /// One block of quantised coefficients in zig-zag order.
 pub(crate) type Block = [i16; 64];
@@ -23,7 +25,7 @@ pub(crate) type Block = [i16; 64];
 /// Computes every block of the frame, MCU by MCU (see [`Frame`]).
 pub(crate) fn coefficients<E: Executor + ?Sized>(
     exec: &E,
-    input: &EncodeInput<'_>,
+    input: &Source<'_>,
     frame: &Frame,
     quant: &Quant,
 ) -> Vec<Block> {
@@ -36,9 +38,11 @@ pub(crate) fn coefficients<E: Executor + ?Sized>(
         exec.workers(),
         &|first, rows| {
             let mut strip = Strip::new(frame);
+            let mut reader = input.reader();
             for (r, row) in rows.chunks_mut(row_len).enumerate() {
-                strip.fill(input, frame, first + r);
-                strip.transform_row(frame, quant, first + r, row);
+                let mcu = first + r;
+                strip.fill(reader.mcu_row(frame, mcu), input.colour, frame, mcu);
+                strip.transform_row(frame, quant, mcu, row);
             }
         },
     );
@@ -86,13 +90,17 @@ impl Strip {
     }
 
     /// Converts the source rows of MCU row `mcu_row`, replicating the last column and row.
-    pub(crate) fn fill(&mut self, input: &EncodeInput<'_>, frame: &Frame, mcu_row: usize) {
-        let (w, bands) = (frame.width, input.colour.bands());
-        let row_px = |y: usize| {
-            let y = (mcu_row * 8 * frame.vmax + y).min(frame.height - 1);
-            &input.pixels[y * w * bands..(y + 1) * w * bands]
-        };
-        let rgb = input.colour == InputColour::Rgb;
+    #[inline(always)]
+    pub(crate) fn fill(
+        &mut self,
+        rows: Rows<'_>,
+        colour: InputColour,
+        frame: &Frame,
+        mcu_row: usize,
+    ) {
+        let w = frame.width;
+        let row_px = |y: usize| rows.row((mcu_row * 8 * frame.vmax + y).min(frame.height - 1));
+        let rgb = colour == InputColour::Rgb;
         let [luma, rest @ ..] = &mut self.planes[..] else {
             return;
         };

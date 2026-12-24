@@ -3,6 +3,7 @@
 //! time in registers, in `i16` lanes when no partial sum can leave `i16` (twice the lanes of
 //! `i32`), else `i32`. The sums are exact integers and the rounding is [`ExactU8::finish`], so
 //! the bytes are the general engine's.
+use alloc::boxed::Box;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::array::from_fn;
@@ -74,80 +75,120 @@ pub(super) fn conv_u8<E: Executor + ?Sized>(
     coeffs: &[i32],
     arith: &ExactU8,
 ) -> Option<Vec<u8>> {
-    let job = Job {
-        src,
-        g,
-        mw,
-        coeffs,
-        arith,
-    };
+    let k = kernel(g, mw, coeffs, *arith)?;
+    let row = g.w * g.b;
+    let mut out = vec![0u8; src.len()];
+    for_each_band(exec, &mut out, row, parts(exec, g.h), &|first, rows| {
+        let mut ring = k.ring();
+        k.rows(&mut ring, first, &|sy| &src[sy * row..(sy + 1) * row], rows);
+    });
+    Some(out)
+}
+
+/// Padded source rows, `mask height` of them, each in the slot of its row number modulo that.
+pub(crate) struct Ring {
+    lines: Vec<Vec<u8>>,
+    held: Vec<usize>,
+}
+
+/// A uchar convolution computed one output row at a time from source rows a getter gives.
+pub(crate) trait RowKernel: Send + Sync {
+    /// An empty ring for [`RowKernel::rows`], kept across calls by one reader.
+    fn ring(&self) -> Ring;
+    /// Output rows `first ..` into `out` (whole rows); `get(y)` is source row `y`.
+    fn rows<'s>(
+        &self,
+        ring: &mut Ring,
+        first: usize,
+        get: &dyn Fn(usize) -> &'s [u8],
+        out: &mut [u8],
+    );
+}
+
+/// The kernel for the `mw`-wide mask `coeffs`; `None` for masks wider than [`MAX_TAPS`] taps.
+pub(crate) fn kernel(
+    g: Geom,
+    mw: usize,
+    coeffs: &[i32],
+    arith: ExactU8,
+) -> Option<Box<dyn RowKernel>> {
     if coeffs.len() > MAX_TAPS {
         return None;
     }
     // `reach` bounds every partial sum, product and coefficient (times 255) at once.
     Some(if arith.reach <= i16::MAX as i64 {
-        by_taps::<i16, E>(exec, &job)
+        by_taps::<i16>(g, mw, coeffs, arith)
     } else {
-        by_taps::<i32, E>(exec, &job)
+        by_taps::<i32>(g, mw, coeffs, arith)
     })
 }
 
-struct Job<'a> {
-    src: &'a [u8],
-    g: Geom,
-    mw: usize,
-    coeffs: &'a [i32],
-    arith: &'a ExactU8,
-}
-
-fn by_taps<A: Lane, E: Executor + ?Sized>(exec: &E, job: &Job<'_>) -> Vec<u8> {
-    match job.coeffs.len() {
-        9 => run::<A, 9, true, E>(exec, job),
-        0..=16 => run::<A, 16, false, E>(exec, job),
-        17..=32 => run::<A, 32, false, E>(exec, job),
-        _ => run::<A, MAX_TAPS, false, E>(exec, job),
+fn by_taps<A: Lane + 'static>(g: Geom, mw: usize, c: &[i32], a: ExactU8) -> Box<dyn RowKernel> {
+    match c.len() {
+        9 => Box::new(Taps::<A, 9, true>::new(g, mw, c, a)),
+        0..=16 => Box::new(Taps::<A, 16, false>::new(g, mw, c, a)),
+        17..=32 => Box::new(Taps::<A, 32, false>::new(g, mw, c, a)),
+        _ => Box::new(Taps::<A, MAX_TAPS, false>::new(g, mw, c, a)),
     }
 }
 
 /// `N` taps exactly when `EXACT`, else at most `N`.
-fn run<A: Lane, const N: usize, const EXACT: bool, E: Executor + ?Sized>(
-    exec: &E,
-    job: &Job<'_>,
-) -> Vec<u8> {
-    let Job {
-        src,
-        g,
-        mw,
-        coeffs,
-        arith,
-    } = *job;
-    let taps = if EXACT { N } else { coeffs.len() };
-    let row = g.w * g.b;
-    let mh = taps / mw;
-    let (cx, cy) = (mw / 2, mh / 2);
-    let cs: [A; N] = from_fn(|t| coeffs.get(t).map_or(A::ZERO, |&c| A::coeff(c)));
-    let mut out = vec![0u8; src.len()];
-    for_each_band(exec, &mut out, row, parts(exec, g.h), &|first, rows| {
-        let mut ring: Vec<Vec<u8>> = vec![Vec::with_capacity(row + (mw - 1) * g.b); mh];
-        let mut held = vec![usize::MAX; mh];
-        for (i, dst) in rows.chunks_exact_mut(row).enumerate() {
+struct Taps<A, const N: usize, const EXACT: bool> {
+    cs: [A; N],
+    taps: usize,
+    g: Geom,
+    mw: usize,
+    arith: ExactU8,
+}
+
+impl<A: Lane, const N: usize, const EXACT: bool> Taps<A, N, EXACT> {
+    fn new(g: Geom, mw: usize, coeffs: &[i32], arith: ExactU8) -> Self {
+        Self {
+            cs: from_fn(|t| coeffs.get(t).map_or(A::ZERO, |&c| A::coeff(c))),
+            taps: if EXACT { N } else { coeffs.len() },
+            g,
+            mw,
+            arith,
+        }
+    }
+}
+
+impl<A: Lane, const N: usize, const EXACT: bool> RowKernel for Taps<A, N, EXACT> {
+    fn ring(&self) -> Ring {
+        let (row, mh) = (self.g.w * self.g.b, self.taps / self.mw);
+        Ring {
+            lines: vec![Vec::with_capacity(row + (self.mw - 1) * self.g.b); mh],
+            held: vec![usize::MAX; mh],
+        }
+    }
+
+    fn rows<'s>(
+        &self,
+        ring: &mut Ring,
+        first: usize,
+        get: &dyn Fn(usize) -> &'s [u8],
+        out: &mut [u8],
+    ) {
+        let (g, mw, taps) = (self.g, self.mw, self.taps);
+        let row = g.w * g.b;
+        let mh = taps / mw;
+        let (cx, cy) = (mw / 2, mh / 2);
+        for (i, dst) in out.chunks_exact_mut(row).enumerate() {
             let y = first + i;
             for j in 0..mh {
                 let sy = src_row(y, j, cy, g.h);
-                if held[sy % mh] != sy {
-                    let line = &src[sy * row..(sy + 1) * row];
-                    pad_row(line, g.b, cx, mw - 1 - cx, &mut ring[sy % mh]);
-                    held[sy % mh] = sy;
+                if ring.held[sy % mh] != sy {
+                    pad_row(get(sy), g.b, cx, mw - 1 - cx, &mut ring.lines[sy % mh]);
+                    ring.held[sy % mh] = sy;
                 }
             }
             let lines: [&[u8]; N] = from_fn(|t| {
                 let (j, k) = (t.min(taps - 1) / mw, t.min(taps - 1) % mw);
-                &ring[src_row(y, j, cy, g.h) % mh][k * g.b..k * g.b + row]
+                &ring.lines[src_row(y, j, cy, g.h) % mh][k * g.b..k * g.b + row]
             });
-            row_out(&lines, &cs, taps, arith, dst);
+            row_out(&lines, &self.cs, taps, &self.arith, dst);
         }
-    });
-    out
+    }
 }
 
 /// One output row from the tap-shifted source `lines`.

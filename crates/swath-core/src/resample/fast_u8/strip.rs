@@ -46,13 +46,10 @@ pub(super) fn reduce_strip(
     tb: &mut Vec<u8>,
     cols: &mut Vec<usize>,
 ) -> bool {
-    let Some(ht) = job.h else {
+    let Some(ht) = job.h.filter(|_| takes(job.v, job.h)) else {
         return false;
     };
     let vtaps = job.v.map_or(1, |t| t.taps);
-    if ht.taps > MAX_TAPS || vtaps > MAX_TAPS {
-        return false;
-    }
     let out_row = ht.out_len * job.bands;
     if cols.len() != 2 * out_row {
         columns(ht, job.bands, cols);
@@ -67,6 +64,12 @@ pub(super) fn reduce_strip(
         );
     }
     true
+}
+
+/// Whether [`reduce_strip`] takes these tables: a horizontal one, and no window wider than
+/// [`MAX_TAPS`].
+pub(crate) fn takes(v: Option<&Table>, h: Option<&Table>) -> bool {
+    h.is_some_and(|h| h.taps <= MAX_TAPS) && v.is_none_or(|v| v.taps <= MAX_TAPS)
 }
 
 /// For each output sample: the input sample under its first tap, and where its weights start.
@@ -108,7 +111,9 @@ fn vertical_block<const T: usize>(job: &StripIn<'_, u8>, r0: usize, nr: usize, t
         Some(vt) => {
             let taps = if T <= EXACT { T } else { vt.taps };
             let line: [[usize; T]; ROWS] = from_fn(|r| {
-                from_fn(|t| (vt.start[pick(r)] - job.first + t.min(taps - 1)) * job.row)
+                from_fn(|t| {
+                    (vt.start[pick(r)] - job.first + t.min(taps - 1)) * job.stride + job.offset
+                })
             });
             let w = from_fn(|r| {
                 from_fn(|t| {
@@ -122,7 +127,7 @@ fn vertical_block<const T: usize>(job: &StripIn<'_, u8>, r0: usize, nr: usize, t
             (taps, line, w)
         }
         None => {
-            let line = from_fn(|r| [(pick(r) - job.first) * job.row; T]);
+            let line = from_fn(|r| [(pick(r) - job.first) * job.stride + job.offset; T]);
             (1, line, [[FIXED_ONE as i32; T]; ROWS])
         }
     };

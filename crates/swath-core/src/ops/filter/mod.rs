@@ -7,10 +7,12 @@ mod conv_u8_tests;
 mod engine;
 mod gaussblur;
 mod mask;
+mod rows;
 mod sharpen;
 mod sharpen_curve;
 
 pub use conv::conv;
 pub use gaussblur::gaussblur;
 pub use mask::{gaussmat, Mask};
+pub use rows::ConvRows;
 pub use sharpen::{sharpen, Sharpen};

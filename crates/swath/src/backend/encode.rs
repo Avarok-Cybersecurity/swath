@@ -3,6 +3,8 @@
 use std::borrow::Cow;
 
 use swath_codecs as codecs;
+use swath_core::image::Metadata;
+use swath_core::strip::RowSource;
 use swath_core::{BandFormat, Error, Executor, Image, Interpretation, Pixels};
 use swath_jpeg::enc;
 
@@ -71,27 +73,12 @@ fn jpeg_ready<'a>(img: &'a Image, background: &[f64]) -> Result<Cow<'a, Image>, 
 }
 
 fn jpeg(img: &Image, o: &JpegsaveOptions, ex: &dyn Executor) -> Result<Vec<u8>, Error> {
-    let d = JpegsaveOptions::default();
     let ready = jpeg_ready(img, &o.background)?;
-    let colour = match (ready.bands(), ready.interpretation) {
-        (1, _) => enc::InputColour::Grey,
-        (3, _) => enc::InputColour::Rgb,
-        (4, Interpretation::Cmyk | Interpretation::Multiband) => enc::InputColour::Cmyk,
-        (n, _) => {
-            return Err(Error::new(
-                "jpegsave",
-                format!("{n}-band images cannot be saved as JPEG"),
-            ))
-        }
-    };
+    let colour = jpeg_colour(ready.bands(), ready.interpretation)?;
     let Pixels::U8(px) = ready.pixels() else {
         return Err(Error::new("jpegsave", "image is not 8-bit"));
     };
-    let (exif, xmp, icc) = keep(o.keep);
-    let mut meta = ready.meta.clone();
-    if let Some(p) = profile("jpegsave", &o.profile, icc)? {
-        meta.icc = Some(p);
-    }
+    let (meta, opts) = jpeg_plan(&ready.meta, o)?;
     let input = enc::EncodeInput {
         width: ready.width(),
         height: ready.height(),
@@ -99,6 +86,50 @@ fn jpeg(img: &Image, o: &JpegsaveOptions, ex: &dyn Executor) -> Result<Vec<u8>, 
         pixels: px,
         meta: &meta,
     };
+    enc::encode(&input, &opts, ex)
+}
+
+/// [`jpeg`] of uchar rows of 1 or 3 bands (nothing to flatten or cast), read as the encoder
+/// needs them: the same bytes and errors as saving the materialised image.
+pub(crate) fn jpeg_rows(
+    rows: &dyn RowSource,
+    meta: &Metadata,
+    o: &JpegsaveOptions,
+    ex: &dyn Executor,
+) -> Result<Vec<u8>, Error> {
+    let colour = jpeg_colour(rows.bands() as u32, Interpretation::Multiband)?;
+    let (meta, opts) = jpeg_plan(meta, o)?;
+    let input = enc::EncodeRows {
+        colour,
+        source: rows,
+        meta: &meta,
+    };
+    enc::encode_rows(&input, &opts, ex)
+}
+
+fn jpeg_colour(bands: u32, interp: Interpretation) -> Result<enc::InputColour, Error> {
+    match (bands, interp) {
+        (1, _) => Ok(enc::InputColour::Grey),
+        (3, _) => Ok(enc::InputColour::Rgb),
+        (4, Interpretation::Cmyk | Interpretation::Multiband) => Ok(enc::InputColour::Cmyk),
+        (n, _) => Err(Error::new(
+            "jpegsave",
+            format!("{n}-band images cannot be saved as JPEG"),
+        )),
+    }
+}
+
+/// The metadata to write (with the saver's profile) and the encoder options.
+fn jpeg_plan(
+    meta: &Metadata,
+    o: &JpegsaveOptions,
+) -> Result<(Metadata, enc::EncodeOptions), Error> {
+    let d = JpegsaveOptions::default();
+    let (exif, xmp, icc) = keep(o.keep);
+    let mut meta = meta.clone();
+    if let Some(p) = profile("jpegsave", &o.profile, icc)? {
+        meta.icc = Some(p);
+    }
     let opts = enc::EncodeOptions {
         quality: optional(o.q, 1, 100, d.q) as u32,
         optimize_coding: o.optimize_coding,
@@ -116,7 +147,7 @@ fn jpeg(img: &Image, o: &JpegsaveOptions, ex: &dyn Executor) -> Result<Vec<u8>, 
         keep: enc::Keep { exif, xmp, icc },
         jfif: enc::Jfif::Omit,
     };
-    enc::encode(&input, &opts, ex)
+    Ok((meta, opts))
 }
 
 fn png(

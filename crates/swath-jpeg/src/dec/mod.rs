@@ -21,6 +21,7 @@ mod idct;
 mod idct_reduced;
 mod parallel;
 mod parse;
+mod planar;
 mod progressive;
 mod render;
 mod scatter;
@@ -34,6 +35,7 @@ mod upsample;
 
 pub use colour::ColourModel;
 pub use frame::Component;
+pub use planar::{Planar, PlanarRows};
 pub use types::{DecodeOptions, Decoded, FailOn, Header};
 
 use block::Status;
@@ -80,6 +82,17 @@ pub fn decode<E: Executor + ?Sized>(
     opts: &DecodeOptions,
     exec: &E,
 ) -> Result<Decoded, Error> {
+    decode_planar(data, opts, exec).map(|p| p.assemble(exec))
+}
+
+/// Decodes `data` up to the sample planes: every error [`decode`] can return is returned here,
+/// and what is left (upsampling, colour conversion) cannot fail. Its rows come from
+/// [`PlanarRows`] or, all at once, [`Planar::assemble`].
+pub fn decode_planar<E: Executor + ?Sized>(
+    data: &[u8],
+    opts: &DecodeOptions,
+    exec: &E,
+) -> Result<Planar, Error> {
     let denom = opts.scale_denom as u32;
     if !matches!(denom, 1 | 2 | 4 | 8) {
         return Err(err(alloc::format!(
@@ -114,7 +127,6 @@ pub fn decode<E: Executor + ?Sized>(
     let layout = assemble::Layout {
         model,
         invert: true,
-        denom,
         out_w,
         out_h,
     };
@@ -124,7 +136,7 @@ pub fn decode<E: Executor + ?Sized>(
         corrupt: false,
     };
     let mut parallel_scans = 0;
-    let pixels = match (&p.scans[..], &quant) {
+    match (&p.scans[..], &quant) {
         // One sequential scan of every component, on one worker: a single pass.
         ([scan], Ok(quant))
             if !f.progressive && scan.comps.len() == f.comps.len() && exec.workers() <= 1 =>
@@ -133,7 +145,6 @@ pub fn decode<E: Executor + ?Sized>(
             let mut sink = stream::PixelSink::new(&mut planes, quant);
             status = status.or(block::decode_scan(scan, &geo, &p.huffs, &mut sink));
             check_fail_on(opts.fail_on, status, p.junk)?;
-            assemble::assemble(exec, f, &planes, &layout)
         }
         _ => {
             // Sequential scans of a component sampled 1×1 store DC coefficients only;
@@ -165,19 +176,20 @@ pub fn decode<E: Executor + ?Sized>(
                 quant.as_ref().map_err(Clone::clone)?,
                 &mut planes,
             );
-            assemble::assemble(exec, f, &planes, &layout)
         }
     };
-    Ok(Decoded {
+    Ok(Planar {
         width: out_w as u32,
         height: out_h as u32,
         bands: model.bands() as u32,
         interpretation: interpretation(model),
-        pixels,
         meta: p.meta.finish(),
         truncated: status.truncated || status.corrupt,
         progressive: f.progressive,
         parallel_scans,
+        planes,
+        layout,
+        full_w: (f.width as usize).div_ceil(denom as usize),
     })
 }
 

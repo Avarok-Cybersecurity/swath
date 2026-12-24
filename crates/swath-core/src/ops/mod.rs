@@ -12,7 +12,9 @@ pub(crate) mod sample;
 pub mod smartcrop;
 
 pub use enums::{Angle, CompassDirection, Direction, Extend, Interesting, Precision};
-pub use filter::{conv, gaussblur, gaussmat, sharpen, Mask, Sharpen};
-pub use geometry::{autorot, embed, extract_area, flip, gravity, rot, rot45, Autorot};
+pub use filter::{conv, gaussblur, gaussmat, sharpen, ConvRows, Mask, Sharpen};
+pub use geometry::{
+    autorot, check_window, embed, extract_area, flip, gravity, rot, rot45, Autorot,
+};
 pub use pixel::{cast, default_max_alpha, flatten, invert, linear, premultiply, unpremultiply};
 pub use smartcrop::{smartcrop, Smartcrop};

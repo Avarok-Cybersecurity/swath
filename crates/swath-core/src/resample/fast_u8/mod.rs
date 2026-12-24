@@ -15,6 +15,7 @@ mod strip_tests;
 mod transpose;
 
 use boxes::{hbox_any, hbox_n, round_all, STRIP};
+pub(crate) use strip::takes;
 
 /// Samples per vertical-pass group: the accumulators stay in vector registers.
 const LANES: usize = 32;

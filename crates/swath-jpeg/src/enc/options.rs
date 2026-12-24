@@ -3,6 +3,7 @@
 use alloc::format;
 
 use swath_core::image::Metadata;
+use swath_core::strip::RowSource;
 use swath_core::Error;
 
 /// How the samples of [`EncodeInput::pixels`] are to be read.
@@ -38,6 +39,17 @@ pub struct EncodeInput<'a> {
     pub colour: InputColour,
     /// `width × height × colour.bands()` samples.
     pub pixels: &'a [u8],
+    /// Density (JFIF APP0), EXIF, XMP and ICC come from here.
+    pub meta: &'a Metadata,
+}
+
+/// The image to encode as rows on demand (a fused pipeline's last stage), plus metadata.
+#[derive(Clone, Copy, Debug)]
+pub struct EncodeRows<'a> {
+    /// Band layout of the rows; must match the source's bands.
+    pub colour: InputColour,
+    /// The rows; 1..=65535 pixels each way.
+    pub source: &'a dyn RowSource,
     /// Density (JFIF APP0), EXIF, XMP and ICC come from here.
     pub meta: &'a Metadata,
 }
@@ -153,18 +165,39 @@ impl EncodeOptions {
     }
 }
 
+/// The checks every input passes: colour, then dimensions.
+fn check_shape(colour: InputColour, width: u64, height: u64) -> Result<(), Error> {
+    if colour == InputColour::Cmyk {
+        return Err(unsupported("CMYK input"));
+    }
+    if width == 0 || height == 0 || width > 65535 || height > 65535 {
+        return Err(Error::new(
+            "jpegsave",
+            "width and height must be in 1..=65535",
+        ));
+    }
+    Ok(())
+}
+
+impl EncodeRows<'_> {
+    /// Checks colour, dimensions and bands.
+    pub(crate) fn check(&self) -> Result<(), Error> {
+        let s = self.source;
+        check_shape(self.colour, s.width() as u64, s.height() as u64)?;
+        if s.bands() != self.colour.bands() {
+            return Err(Error::new(
+                "jpegsave",
+                "pixel count does not match the dimensions",
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl EncodeInput<'_> {
     /// Checks dimensions and sample count.
     pub(crate) fn check(&self) -> Result<(), Error> {
-        if self.colour == InputColour::Cmyk {
-            return Err(unsupported("CMYK input"));
-        }
-        if self.width == 0 || self.height == 0 || self.width > 65535 || self.height > 65535 {
-            return Err(Error::new(
-                "jpegsave",
-                "width and height must be in 1..=65535",
-            ));
-        }
+        check_shape(self.colour, self.width.into(), self.height.into())?;
         let expect = self.width as u64 * self.height as u64 * self.colour.bands() as u64;
         if self.pixels.len() as u64 != expect {
             return Err(Error::new(

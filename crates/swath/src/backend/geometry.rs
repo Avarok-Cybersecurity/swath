@@ -1,8 +1,12 @@
 //! Geometry adapters to `swath_core::ops` (memory-bound copies, run on the calling thread).
+use std::sync::Arc;
+
 use swath_core::ops as core;
+use swath_core::strip::{self, RowSource};
 use swath_core::{Error, Image};
 
 use super::enums::{angle, angle_back, compass, direction, extend, interesting};
+use crate::ops::check::Fused;
 use crate::ops::{Angle, Angle45, CompassDirection, Direction, Extend, Interesting};
 
 /// `extract_area`.
@@ -14,6 +18,13 @@ pub(crate) fn extract_area(
     h: i32,
 ) -> Result<Image, Error> {
     core::extract_area(img, left, top, w, h)
+}
+
+/// `extract_area` as rows: a window of `src`, read in place.
+pub(crate) fn extract_rows(src: Arc<dyn RowSource>, l: i32, t: i32, w: i32, h: i32) -> Fused {
+    let dims = (src.width(), src.height());
+    let window = core::check_window(dims, (l, t, w, h), "extract_area")?;
+    Ok(Some(strip::crop(src, window)))
 }
 
 /// `smartcrop`. `premultiplied` does not change the choice of window in swath.

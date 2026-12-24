@@ -18,6 +18,7 @@ mod blocks;
 mod colour;
 mod entropy;
 mod fdct;
+mod feed;
 mod frame;
 mod huff;
 mod markers;
@@ -26,9 +27,10 @@ mod quant;
 mod scan;
 mod stream;
 
-pub use options::{EncodeInput, EncodeOptions, InputColour, Jfif, Keep, Subsample};
+pub use options::{EncodeInput, EncodeOptions, EncodeRows, InputColour, Jfif, Keep, Subsample};
 
 use entropy::SLOTS;
+use feed::Source;
 use frame::Frame;
 use huff::{CodeTable, HuffSpec};
 
@@ -43,6 +45,25 @@ pub fn encode<E: Executor + ?Sized>(
     exec: &E,
 ) -> Result<Vec<u8>, Error> {
     input.check()?;
+    encode_source(&Source::slice(input), opts, exec)
+}
+
+/// [`encode`] of rows read from a [`swath_core::strip::RowSource`] one MCU row at a time; the
+/// bytes are those of [`encode`] over the materialised rows, with the same errors.
+pub fn encode_rows<E: Executor + ?Sized>(
+    input: &EncodeRows<'_>,
+    opts: &EncodeOptions,
+    exec: &E,
+) -> Result<Vec<u8>, Error> {
+    input.check()?;
+    encode_source(&Source::rows(input), opts, exec)
+}
+
+fn encode_source<E: Executor + ?Sized>(
+    input: &Source<'_>,
+    opts: &EncodeOptions,
+    exec: &E,
+) -> Result<Vec<u8>, Error> {
     let plan = opts.plan()?;
     let colour = input.colour == InputColour::Rgb;
     let frame = Frame::new(

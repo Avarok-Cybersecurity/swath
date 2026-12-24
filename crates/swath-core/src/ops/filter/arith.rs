@@ -91,6 +91,7 @@ exact_int!(i32);
 
 /// [`ExactInt`] for uchar when every sum fits an `i32` (twice the lanes of `i64`): the same
 /// half-up division, by a shift when the scale is a power of two.
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct ExactU8 {
     /// Divisor, positive.
     pub scale: i32,

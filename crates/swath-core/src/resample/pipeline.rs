@@ -19,6 +19,7 @@ use crate::Executor;
 const STRIP_ROWS: usize = 16;
 
 /// A plan for both axes.
+#[derive(Debug)]
 pub(crate) struct Plan2 {
     pub h: AxisPlan,
     pub v: AxisPlan,
@@ -62,7 +63,7 @@ struct Scratch<S> {
 }
 
 /// Rows `[r0, r1)` of a table's output read rows `[start(r0), start(r1 - 1) + taps)`.
-fn window(t: Option<&Table>, r0: usize, r1: usize) -> (usize, usize) {
+pub(crate) fn window(t: Option<&Table>, r0: usize, r1: usize) -> (usize, usize) {
     t.map_or((r0, r1), |t| (t.start[r0], t.start[r1 - 1] + t.taps))
 }
 
@@ -129,6 +130,8 @@ fn run_strip<S: Sample>(
             rows: boxed,
             first: b0,
             row: boxed_row,
+            stride: boxed_row,
+            offset: 0,
             bands,
             v: vt,
             h: ht,

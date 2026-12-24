@@ -83,7 +83,7 @@ pub fn conv<E: Executor + ?Sized>(
 }
 
 /// The `i32` form of a whole-number mask on uchar, when every sum fits.
-fn narrow(mask: &Mask) -> Option<(Vec<i32>, ExactU8)> {
+pub(super) fn narrow(mask: &Mask) -> Option<(Vec<i32>, ExactU8)> {
     if !(mask.is_integral() && mask.scale > 0.0) {
         return None;
     }

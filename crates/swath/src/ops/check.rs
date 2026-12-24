@@ -1,6 +1,9 @@
 //! Argument handling shared by every operation, as the reference does it: a required argument
 //! out of range fails with `"<op>: parameter <name> not set"`; an optional one out of range is
 //! ignored (libvips prints a GLib warning and keeps the default).
+use std::sync::Arc;
+
+use swath_core::strip::RowSource;
 use swath_core::Image;
 
 use crate::error::Error;
@@ -43,6 +46,29 @@ pub(crate) fn run(
         errbuf::push_core(&e);
         err
     })
+}
+
+/// The result of a fused operation's row form: the rows, or `None` when it has none for
+/// these arguments.
+pub(crate) type Fused = std::result::Result<Option<Arc<dyn RowSource>>, swath_core::Error>;
+
+/// Runs an operation that has a row form (docs/design/08-pipeline.md): on uchar input,
+/// `rows` builds the lazy result (raising the operation's errors at once); otherwise, or when
+/// `rows` declines, `eager` computes it as [`run`] does.
+pub(crate) fn fused(
+    err: Error,
+    inp: &VipsImage,
+    rows: impl FnOnce(Arc<dyn RowSource>) -> Fused,
+    eager: impl FnOnce(&ThreadPool) -> std::result::Result<Image, swath_core::Error>,
+) -> Result<VipsImage> {
+    match inp.rows().map(rows) {
+        Some(Ok(Some(out))) => Ok(VipsImage::lazy(out, inp.interp(), inp.meta().clone())),
+        Some(Err(e)) => {
+            errbuf::push_core(&e);
+            Err(err)
+        }
+        Some(Ok(None)) | None => run(err, eager),
+    }
 }
 
 /// Maps a [`Failed`] (text already in the buffer) to `err`.

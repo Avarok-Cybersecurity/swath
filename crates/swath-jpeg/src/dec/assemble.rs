@@ -4,17 +4,16 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::colour::{convert, ColourModel};
-use super::frame::Frame;
 use super::render::{CompPlan, Planes};
 use super::upsample::{row, Plane};
 use swath_core::exec::for_each_band;
 use swath_core::Executor;
 
 /// What [`assemble`] produces.
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct Layout {
     pub(crate) model: ColourModel,
     pub(crate) invert: bool,
-    pub(crate) denom: u32,
     pub(crate) out_w: usize,
     pub(crate) out_h: usize,
 }
@@ -32,7 +31,8 @@ pub(crate) struct Assembler<'a> {
 }
 
 impl<'a> Assembler<'a> {
-    pub(crate) fn new(frame: &Frame, planes: &'a Planes, l: &Layout) -> Self {
+    /// `full_w`: the scaled width rounded up, the samples each upsampled row has.
+    pub(crate) fn new(full_w: usize, planes: &'a Planes, l: &Layout) -> Self {
         let views = (0..planes.data.len())
             .map(|c| Plane {
                 data: &planes.data[c],
@@ -46,45 +46,72 @@ impl<'a> Assembler<'a> {
             plans: &planes.plans,
             model: l.model,
             invert: l.invert,
-            full_w: (frame.width as usize).div_ceil(l.denom as usize),
+            full_w,
             max_w: planes.valid.iter().map(|v| v.0).max().unwrap_or(1),
             row_len: l.out_w * l.model.bands(),
         }
     }
 
-    /// Output rows `first..` into `out` (whole rows).
-    pub(crate) fn rows(&self, first: usize, out: &mut [u8]) {
+    /// Scratch rows for [`Assembler::rows`].
+    pub(crate) fn scratch(&self) -> Scratch {
+        Scratch {
+            bufs: vec![vec![0u8; self.full_w]; self.views.len()],
+            tmp: vec![0u16; self.max_w],
+        }
+    }
+
+    /// Output rows `first..` into `out`, whole rows of `w` pixels from column `x0` on.
+    pub(crate) fn rows(
+        &self,
+        first: usize,
+        (x0, w): (usize, usize),
+        out: &mut [u8],
+        s: &mut Scratch,
+    ) {
         let n = self.views.len();
-        let mut bufs = vec![vec![0u8; self.full_w]; n];
-        let mut tmp = vec![0u16; self.max_w];
-        for (i, orow) in out.chunks_mut(self.row_len).enumerate() {
+        let bands = self.model.bands();
+        for (i, orow) in out.chunks_mut(w * bands).enumerate() {
             for (c, (v, p)) in self.views.iter().zip(self.plans).enumerate() {
-                row(v, p.rx, p.ry, p.fancy, first + i, &mut bufs[c], &mut tmp);
+                row(
+                    v,
+                    p.rx,
+                    p.ry,
+                    p.fancy,
+                    first + i,
+                    &mut s.bufs[c],
+                    &mut s.tmp,
+                );
             }
             let mut refs: [&[u8]; 4] = [&[]; 4];
-            for (r, b) in refs.iter_mut().zip(&bufs) {
-                *r = b;
+            for (r, b) in refs.iter_mut().zip(&s.bufs) {
+                *r = &b[x0..x0 + w];
             }
             convert(self.model, &refs[..n], orow, self.invert);
         }
     }
 }
 
+/// Upsampled component rows, reused from one output row to the next.
+pub(crate) struct Scratch {
+    bufs: Vec<Vec<u8>>,
+    tmp: Vec<u16>,
+}
+
 /// Upsamples and converts every output row.
 pub(crate) fn assemble<E: Executor + ?Sized>(
     exec: &E,
-    frame: &Frame,
+    full_w: usize,
     planes: &Planes,
     l: &Layout,
 ) -> Vec<u8> {
-    let a = Assembler::new(frame, planes, l);
+    let a = Assembler::new(full_w, planes, l);
     let mut out = vec![0u8; a.row_len * l.out_h];
     for_each_band(
         exec,
         &mut out,
         a.row_len,
         2 * exec.workers().max(1),
-        &|first, rows| a.rows(first, rows),
+        &|first, rows| a.rows(first, (0, l.out_w), rows, &mut a.scratch()),
     );
     out
 }

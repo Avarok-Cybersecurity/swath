@@ -1,20 +1,26 @@
-//! `VipsImage`: an immutable, cheaply cloned handle on a [`swath_core::Image`].
-//! Unlike the reference it is `Send + Sync` (decision D4).
+//! `VipsImage`: an immutable, cheaply cloned handle on a [`swath_core::Image`], or on a chain
+//! of operations computed when read (`lazy`). Unlike the reference it is `Send + Sync`
+//! (decision D4).
 use std::sync::Arc;
 
-use swath_core::Image;
+use swath_core::image::{has_alpha, Metadata};
+use swath_core::strip::RowSource;
+use swath_core::{BandFormat as CoreFormat, Image, Interpretation as CoreInterp};
 
 use crate::convert::{format_from_core, interp_from_core};
 use crate::ops::{BandFormat, Coding, Interpretation};
 use crate::Result;
 
 mod files;
+mod lazy;
 mod memory;
+
+use lazy::{Lazy, Pix};
 
 /// An image. Operations never change it; each returns a new one.
 #[derive(Clone, Debug)]
 pub struct VipsImage {
-    inner: Arc<Image>,
+    inner: Pix,
     /// The header's scale field: a mask's divisor.
     scale: f64,
     /// The header's offset field: added after a mask's division.
@@ -25,7 +31,7 @@ pub struct VipsImage {
 impl From<Image> for VipsImage {
     fn from(image: Image) -> Self {
         Self {
-            inner: Arc::new(image),
+            inner: Pix::Ready(Arc::new(image)),
             scale: 1.0,
             offset: 0.0,
         }
@@ -33,29 +39,72 @@ impl From<Image> for VipsImage {
 }
 
 impl VipsImage {
-    /// The underlying native image (swath's own API, not in the reference).
+    /// An image computed from `rows` when read, with the default header fields.
+    pub(crate) fn lazy(rows: Arc<dyn RowSource>, interp: CoreInterp, meta: Metadata) -> Self {
+        Self {
+            inner: Pix::Lazy(Arc::new(Lazy::new(rows, interp, meta))),
+            scale: 1.0,
+            offset: 0.0,
+        }
+    }
+
+    /// The pixels as rows for a fused operation (`None` unless uchar).
+    pub(crate) fn rows(&self) -> Option<Arc<dyn RowSource>> {
+        self.inner.rows()
+    }
+
+    /// The chain of a lazy image not computed yet.
+    pub(crate) fn pending(&self) -> Option<&Arc<dyn RowSource>> {
+        self.inner.pending()
+    }
+
+    /// The underlying native image (swath's own API, not in the reference). A lazy image is
+    /// computed here, once.
     pub fn as_image(&self) -> &Image {
-        &self.inner
+        self.inner.image()
     }
 
     /// The shared native image (swath's own API, not in the reference).
     pub fn to_arc(&self) -> Arc<Image> {
-        Arc::clone(&self.inner)
+        Arc::clone(self.inner.image())
+    }
+
+    fn dims(&self) -> (u32, u32, u32) {
+        match &self.inner {
+            Pix::Ready(i) => (i.width(), i.height(), i.bands()),
+            Pix::Lazy(l) => l.dims(),
+        }
+    }
+
+    /// The metadata, whether or not the pixels are computed.
+    pub(crate) fn meta(&self) -> &Metadata {
+        match &self.inner {
+            Pix::Ready(i) => &i.meta,
+            Pix::Lazy(l) => &l.meta,
+        }
+    }
+
+    /// The interpretation, whether or not the pixels are computed.
+    pub(crate) fn interp(&self) -> CoreInterp {
+        match &self.inner {
+            Pix::Ready(i) => i.interpretation,
+            Pix::Lazy(l) => l.interpretation,
+        }
     }
 
     /// Width in pixels.
     pub fn get_width(&self) -> i32 {
-        self.inner.width() as i32
+        self.dims().0 as i32
     }
 
     /// Height in pixels.
     pub fn get_height(&self) -> i32 {
-        self.inner.height() as i32
+        self.dims().1 as i32
     }
 
     /// Samples per pixel.
     pub fn get_bands(&self) -> i32 {
-        self.inner.bands() as i32
+        self.dims().2 as i32
     }
 
     /// Always 0: swath images have no origin offset.
@@ -86,12 +135,12 @@ impl VipsImage {
 
     /// Horizontal resolution in pixels per millimetre.
     pub fn get_xres(&self) -> f64 {
-        self.inner.meta.xres
+        self.meta().xres
     }
 
     /// Vertical resolution in pixels per millimetre.
     pub fn get_yres(&self) -> f64 {
-        self.inner.meta.yres
+        self.meta().yres
     }
 
     /// The image height: swath images have one page.
@@ -111,7 +160,10 @@ impl VipsImage {
 
     /// Band format of the samples.
     pub fn get_format(&self) -> Result<BandFormat> {
-        Ok(format_from_core(self.inner.format()))
+        Ok(format_from_core(match &self.inner {
+            Pix::Ready(i) => i.format(),
+            Pix::Lazy(_) => CoreFormat::Uchar,
+        }))
     }
 
     /// Same as [`VipsImage::get_format`]: the stored format is never ambiguous.
@@ -121,12 +173,12 @@ impl VipsImage {
 
     /// EXIF orientation 1..=8; 1 when the image has none.
     pub fn get_orientation(&self) -> i32 {
-        self.inner.meta.orientation.map_or(1, i32::from)
+        self.meta().orientation.map_or(1, i32::from)
     }
 
     /// How the bands are to be understood.
     pub fn get_interpretation(&self) -> Result<Interpretation> {
-        Ok(interp_from_core(self.inner.interpretation))
+        Ok(interp_from_core(self.interp()))
     }
 
     /// Same as [`VipsImage::get_interpretation`].
@@ -136,6 +188,6 @@ impl VipsImage {
 
     /// True when the last band is alpha (2 bands grey, 4 bands colour, 5 bands CMYK).
     pub fn image_hasalpha(&self) -> bool {
-        self.inner.has_alpha()
+        has_alpha(self.interp(), self.dims().2)
     }
 }

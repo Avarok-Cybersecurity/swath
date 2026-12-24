@@ -40,11 +40,13 @@ pub(crate) trait Sample: Copy + Default + Send + Sync + 'static {
 }
 
 /// The input of [`Sample::reduce_strip`]: `rows` hold input rows `first ..` of `row` samples,
-/// output rows start at `r0`.
+/// each `stride` after the last and the first at `offset`; output rows start at `r0`.
 pub(crate) struct StripIn<'a, S> {
     pub rows: &'a [S],
     pub first: usize,
     pub row: usize,
+    pub stride: usize,
+    pub offset: usize,
     pub bands: usize,
     pub v: Option<&'a Table>,
     pub h: Option<&'a Table>,
