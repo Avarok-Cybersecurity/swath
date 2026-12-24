@@ -6,6 +6,7 @@ use std::sync::Arc;
 use swath_core::image::{has_alpha, Metadata};
 use swath_core::strip::RowSource;
 use swath_core::{BandFormat as CoreFormat, Image, Interpretation as CoreInterp};
+use swath_jpeg::dec::{Planar, PlanarRows};
 
 use crate::convert::{format_from_core, interp_from_core};
 use crate::ops::{BandFormat, Coding, Interpretation};
@@ -41,10 +42,29 @@ impl From<Image> for VipsImage {
 impl VipsImage {
     /// An image computed from `rows` when read, with the default header fields.
     pub(crate) fn lazy(rows: Arc<dyn RowSource>, interp: CoreInterp, meta: Metadata) -> Self {
+        Self::lazy_from(Lazy::new(rows, interp, meta, None))
+    }
+
+    /// A decoded JPEG, its pixels computed on demand from its planes.
+    pub(crate) fn decoded_jpeg(planar: Arc<Planar>) -> Self {
+        let (interp, meta) = (planar.interpretation, planar.meta.clone());
+        let rows = Arc::new(PlanarRows::new(Arc::clone(&planar)));
+        Self::lazy_from(Lazy::new(rows, interp, meta, Some(planar)))
+    }
+
+    fn lazy_from(lazy: Lazy) -> Self {
         Self {
-            inner: Pix::Lazy(Arc::new(Lazy::new(rows, interp, meta))),
+            inner: Pix::Lazy(Arc::new(lazy)),
             scale: 1.0,
             offset: 0.0,
+        }
+    }
+
+    /// The decoded JPEG this image is, untouched by any operation.
+    pub(crate) fn decoded(&self) -> Option<&Arc<Planar>> {
+        match &self.inner {
+            Pix::Lazy(l) => l.jpeg.as_ref(),
+            Pix::Ready(_) => None,
         }
     }
 

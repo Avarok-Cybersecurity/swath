@@ -85,13 +85,6 @@ fn lazy_chains_give_the_bytes_of_computed_steps() {
                 let png = ops::pngsave_buffer(&lazy).unwrap();
                 assert!(png == ops::pngsave_buffer(&eager).unwrap(), "{what}: png");
             }
-            let plain = VipsImage::new_from_buffer(&bytes, "").unwrap();
-            let decoded = VipsImage::new_from_buffer(&bytes, "")
-                .map(|i| settle(&i))
-                .unwrap();
-            assert!(
-                ops::jpegsave_buffer(&plain).unwrap() == ops::jpegsave_buffer(&decoded).unwrap()
-            );
         }
     }
     app.concurrency_set(0);

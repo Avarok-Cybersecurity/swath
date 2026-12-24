@@ -174,6 +174,56 @@ inflated), phone 1.08 → 1.10, square 1.06 → 1.05. Fusion does not close the 
 own: the interleaved −2.5 to −5.7% on vips-bench JPEG moves car to about 1.28, phone to 1.21,
 square to 1.15; transcode is unchanged.
 
+## Transcode: the planes pass through (round 2)
+
+A JPEG loaded without autorotation and saved as JPEG with nothing applied (the facade's
+`Lazy` remembers the decoded `Planar` only when the loader built it; every operation makes a
+new image without it) goes to `swath_jpeg::enc::encode_planar`: the encoder's MCU rows are
+filled from the decoder's Y, Cb and Cr planes (`enc/planes.rs`), level-shifted, with no
+YCbCr→RGB on load and no RGB→YCbCr on save. Chroma at the frame's own sampling is copied;
+chroma finer than the 4:2:0 frame is averaged down in the plane domain with the RGB path's
+rules (2×2 boxes, bias 1, 2 alternating; for 4:2:2 and 4:4:0, pairs with the IJG 2:1 bias 0, 1
+alternating). Grey stays grey. It applies only to grey and JFIF YCbCr files (not RGB, CMYK or
+YCCK), with Y at full size and every plane the size its sampling gives; anything else, and a
+4:2:0 source saved at 4:4:4, returns `None` and takes the RGB path. Save options that matter
+(`profile`, `keep`) only choose metadata, which goes through as before; errors are `encode`'s.
+
+The bytes are not libvips' (the RGB path's are; its entropy-coded data still equals the `vips`
+CLI's whenever anything is applied first: `crates/swath/tests/transcode.rs`). Quality, PSNR of
+the decoded output against the decoded source:
+
+| fixture | libvips (= old swath) | planes | planes vs libvips output |
+|---|---|---|---|
+| car-5472 (4:2:2 → 4:2:0) | 41.85 dB | 41.87 dB | 55.1 dB |
+| phone-4032 (4:2:0) | 35.05 dB | 35.06 dB | 49.9 dB |
+| square-5664 (4:2:0) | 39.81 dB | 39.93 dB | 49.2 dB |
+
+Over the parity sizes (64×48, 77×45, 255×257, 130×9; sources at Q50/75/90/95 from swath and
+`cjpeg`, 4:2:0, 4:2:2, 4:4:0, 4:4:4, grey, restart intervals; outputs 4:2:0, 4:4:4, auto,
+restarts, optimised) the mean margin over the RGB path is ≥ 0 for every source kind (4:2:0
++1.12 dB, 4:4:4 +0.17, 4:4:0 +0.09, 4:2:2 +0.05, grey 0: identical) and the worst single case
+is −0.031 dB (130×9, 4:4:4 Q90 → 4:2:0): rounding, which goes either way by a few hundredths
+because the RGB path re-derives YCbCr from exactly the pixels it is measured against.
+`crates/swath-jpeg/tests/planes.rs` holds both bounds (mean ≥ 0, every case ≥ −0.05 dB) and
+that the pass-through applies exactly where the frame takes the planes, gives the same bytes on
+every executor and raises `encode`'s errors; each check fails under a negative control.
+
+Transcode, interleaved A/B against round 1 (7 processes, median of process medians):
+
+| | one thread, load 11.3–11.9 | default threads, load 15–21 |
+|---|---|---|
+| car-5472 | 97.6 → 85.1 ms (−12.8%) | 19.7 → 15.4 ms (−21.7%) |
+| phone-4032 | 50.7 → 42.3 ms (−16.5%) | 13.6 → 11.1 ms (−18.7%) |
+| square-5664 | 105.0 → 87.8 ms (−16.4%) | 49.9 → 39.8 ms (−20.3%) |
+
+A second one-thread run at load 21–26 read −7.3% (car, noisy), −18.8%, −16.3%. vips-bench and
+thumbnail are untouched (same bytes, within 1%). Against libvips' transcode (107.9 / 52.2 /
+107.8 ms in 2026-12-23-st-check) the ratio becomes about 1.27 / 1.23 / 1.23: short of 1.3.
+What is left is codec kernels: entropy decode 29%, entropy coding 25%, FDCT and quantisation
+20%, IDCT 18% of phone's transcode. The next step is coefficient-domain transcode where the
+sampling matches (requantise each stored coefficient with the encoder's quantiser, skipping
+IDCT and FDCT).
+
 ## Left on the table
 
 - **The compute levers** (chapter 7, levers 1, 5 and 6: IDCT, YCbCr↔RGB, encoder FDCT and

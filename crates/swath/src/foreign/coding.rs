@@ -2,8 +2,6 @@
 //! then the pure codecs, failures pushed to the error buffer.
 use std::sync::Arc;
 
-use swath_jpeg::dec::{Planar, PlanarRows};
-
 use super::{Failed, Format, Load, Save};
 use crate::backend::{codecs, geometry};
 use crate::pool::ThreadPool;
@@ -21,7 +19,8 @@ pub(crate) fn decode(format: Format, bytes: &[u8], load: &Load) -> Result<VipsIm
     }
     let ex = ThreadPool::current();
     let decoded = if format == Format::Jpeg && !load.autorotate {
-        codecs::jpeg_planar(bytes, load.shrink as u8, load, &ex).map(lazy_jpeg)
+        codecs::jpeg_planar(bytes, load.shrink as u8, load, &ex)
+            .map(|p| VipsImage::decoded_jpeg(Arc::new(p)))
     } else {
         codecs::decode(format, bytes, load, &ex)
             .and_then(|image| {
@@ -39,19 +38,21 @@ pub(crate) fn decode(format: Format, bytes: &[u8], load: &Load) -> Result<VipsIm
     })
 }
 
-fn lazy_jpeg(planar: Planar) -> VipsImage {
-    let (interp, meta) = (planar.interpretation, planar.meta.clone());
-    VipsImage::lazy(Arc::new(PlanarRows::new(Arc::new(planar))), interp, meta)
-}
-
-/// Encodes `image`; a lazy image saved as JPEG streams its rows into the encoder.
+/// Encodes `image`. A decoded JPEG saved untouched as JPEG passes its planes to the encoder,
+/// with no colour conversion either way (docs/design/08-pipeline.md); another lazy image saved
+/// as JPEG streams its rows into the encoder.
 pub(crate) fn encode(image: &VipsImage, save: &Save) -> Result<Vec<u8>, Failed> {
     let ex = ThreadPool::current();
-    let rows = image.pending().filter(|r| matches!(r.bands(), 1 | 3));
-    let out = match (save, rows) {
-        (Save::Jpeg(o), Some(rows)) => codecs::jpeg_rows(&**rows, image.meta(), o, &ex),
-        _ => codecs::encode(image.as_image(), save, &ex),
+    let planes = match (save, image.decoded()) {
+        (Save::Jpeg(o), Some(p)) => codecs::jpeg_planes(p, image.meta(), o, &ex),
+        _ => Ok(None),
     };
+    let rows = image.pending().filter(|r| matches!(r.bands(), 1 | 3));
+    let out = planes.and_then(|done| match (done, save, rows) {
+        (Some(bytes), ..) => Ok(bytes),
+        (None, Save::Jpeg(o), Some(rows)) => codecs::jpeg_rows(&**rows, image.meta(), o, &ex),
+        (None, ..) => codecs::encode(image.as_image(), save, &ex),
+    });
     out.map_err(|e| {
         errbuf::push_core(&e);
         Failed

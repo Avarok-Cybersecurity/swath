@@ -11,6 +11,9 @@ use alloc::vec::Vec;
 
 use swath_core::{Error, Executor};
 
+use swath_core::image::Metadata;
+
+use crate::dec::Planar;
 use crate::tables;
 
 mod bits;
@@ -23,6 +26,7 @@ mod frame;
 mod huff;
 mod markers;
 mod options;
+mod planes;
 mod quant;
 mod scan;
 mod stream;
@@ -57,6 +61,31 @@ pub fn encode_rows<E: Executor + ?Sized>(
 ) -> Result<Vec<u8>, Error> {
     input.check()?;
     encode_source(&Source::rows(input), opts, exec)
+}
+
+/// [`encode`] of a decoded JPEG's own planes, when they are the frame's components: grey, or
+/// JFIF YCbCr with Y at full size and chroma at the frame's sampling or finer by 2 on either
+/// axis or both (averaged down to 4:2:0 in the plane domain). No colour conversion either way,
+/// so the bytes are not those of [`encode`] over the decoded pixels, but closer to the source
+/// (docs/design/08-pipeline.md). `Ok(None)` when the planes do not qualify: encode the pixels.
+///
+/// Errors: those of [`encode`] for the image's size and these options.
+pub fn encode_planar<E: Executor + ?Sized>(
+    planar: &Planar,
+    meta: &Metadata,
+    opts: &EncodeOptions,
+    exec: &E,
+) -> Result<Option<Vec<u8>>, Error> {
+    let Some(comps) = planar.ycc() else {
+        return Ok(None);
+    };
+    let (w, h) = (planar.width, planar.height);
+    let input = Source::planes(w, h, &comps, meta);
+    options::check_shape(input.colour, w.into(), h.into())?;
+    if !planes::fits(&comps, w as usize, h as usize, opts.plan()?.chroma_420) {
+        return Ok(None);
+    }
+    encode_source(&input, opts, exec).map(Some)
 }
 
 fn encode_source<E: Executor + ?Sized>(

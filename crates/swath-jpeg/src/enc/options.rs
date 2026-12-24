@@ -166,7 +166,7 @@ impl EncodeOptions {
 }
 
 /// The checks every input passes: colour, then dimensions.
-fn check_shape(colour: InputColour, width: u64, height: u64) -> Result<(), Error> {
+pub(crate) fn check_shape(colour: InputColour, width: u64, height: u64) -> Result<(), Error> {
     if colour == InputColour::Cmyk {
         return Err(unsupported("CMYK input"));
     }

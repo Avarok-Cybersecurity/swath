@@ -13,7 +13,7 @@ use swath_core::Executor;
 
 use super::colour;
 use super::fdct;
-use super::feed::Source;
+use super::feed::{Mcu, Source};
 use super::frame::Frame;
 use super::options::InputColour;
 use super::quant::Quant;
@@ -50,9 +50,9 @@ pub(crate) fn coefficients<E: Executor + ?Sized>(
 }
 
 /// One component's level-shifted samples for one MCU row, at its own resolution.
-struct Plane {
-    stride: usize,
-    data: Vec<i16>,
+pub(super) struct Plane {
+    pub(super) stride: usize,
+    pub(super) data: Vec<i16>,
     /// The component's size in blocks: blocks at or past these are outside it.
     blocks_x: usize,
     blocks_y: usize,
@@ -61,8 +61,8 @@ struct Plane {
 /// Scratch for one MCU row: a plane per component, plus full-resolution Cb and Cr rows
 /// (two of each) when chroma is downsampled.
 pub(crate) struct Strip {
-    planes: Vec<Plane>,
-    full: [Vec<i16>; 4],
+    pub(super) planes: Vec<Plane>,
+    pub(super) full: [Vec<i16>; 4],
 }
 
 impl Strip {
@@ -89,15 +89,18 @@ impl Strip {
         }
     }
 
+    /// Fills the planes of MCU row `mcu_row` from its samples.
+    #[inline(always)]
+    pub(crate) fn fill(&mut self, m: Mcu<'_>, colour: InputColour, frame: &Frame, mcu_row: usize) {
+        match m {
+            Mcu::Rows(rows) => self.fill_rows(rows, colour, frame, mcu_row),
+            Mcu::Planes(comps) => self.fill_planes(comps, frame, mcu_row),
+        }
+    }
+
     /// Converts the source rows of MCU row `mcu_row`, replicating the last column and row.
     #[inline(always)]
-    pub(crate) fn fill(
-        &mut self,
-        rows: Rows<'_>,
-        colour: InputColour,
-        frame: &Frame,
-        mcu_row: usize,
-    ) {
+    fn fill_rows(&mut self, rows: Rows<'_>, colour: InputColour, frame: &Frame, mcu_row: usize) {
         let w = frame.width;
         let row_px = |y: usize| rows.row((mcu_row * 8 * frame.vmax + y).min(frame.height - 1));
         let rgb = colour == InputColour::Rgb;

@@ -35,6 +35,7 @@ mod upsample;
 
 pub use colour::ColourModel;
 pub use frame::Component;
+pub(crate) use planar::CompView;
 pub use planar::{Planar, PlanarRows};
 pub use types::{DecodeOptions, Decoded, FailOn, Header};
 

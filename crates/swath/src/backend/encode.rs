@@ -6,6 +6,7 @@ use swath_codecs as codecs;
 use swath_core::image::Metadata;
 use swath_core::strip::RowSource;
 use swath_core::{BandFormat, Error, Executor, Image, Interpretation, Pixels};
+use swath_jpeg::dec::Planar;
 use swath_jpeg::enc;
 
 use super::pixels;
@@ -105,6 +106,19 @@ pub(crate) fn jpeg_rows(
         meta: &meta,
     };
     enc::encode_rows(&input, &opts, ex)
+}
+
+/// [`jpeg`] of a decoded JPEG's own planes, without colour conversion either way
+/// (`enc::encode_planar`): the same errors, not the same bytes. `None` when the planes do not
+/// qualify.
+pub(crate) fn jpeg_planes(
+    planar: &Planar,
+    meta: &Metadata,
+    o: &JpegsaveOptions,
+    ex: &dyn Executor,
+) -> Result<Option<Vec<u8>>, Error> {
+    let (meta, opts) = jpeg_plan(meta, o)?;
+    enc::encode_planar(planar, &meta, &opts, ex)
 }
 
 fn jpeg_colour(bands: u32, interp: Interpretation) -> Result<enc::InputColour, Error> {

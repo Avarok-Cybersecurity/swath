@@ -7,6 +7,7 @@ use std::sync::{Arc, OnceLock};
 use swath_core::image::Metadata;
 use swath_core::strip::{materialise, ImageRows, RowSource};
 use swath_core::{Image, Interpretation, Pixels};
+use swath_jpeg::dec::Planar;
 
 use crate::pool::ThreadPool;
 
@@ -25,6 +26,8 @@ pub(crate) struct Lazy {
     rows: Arc<dyn RowSource>,
     pub(crate) interpretation: Interpretation,
     pub(crate) meta: Metadata,
+    /// The decoded JPEG these are the pixels of, when nothing has been applied to it.
+    pub(crate) jpeg: Option<Arc<Planar>>,
     done: OnceLock<Arc<Image>>,
 }
 
@@ -33,11 +36,13 @@ impl Lazy {
         rows: Arc<dyn RowSource>,
         interpretation: Interpretation,
         meta: Metadata,
+        jpeg: Option<Arc<Planar>>,
     ) -> Self {
         Self {
             rows,
             interpretation,
             meta,
+            jpeg,
             done: OnceLock::new(),
         }
     }

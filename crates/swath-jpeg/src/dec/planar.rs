@@ -3,6 +3,7 @@
 //! (docs/design/08-pipeline.md). The rows are those [`super::decode`] returns.
 use alloc::boxed::Box;
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 use core::fmt;
 
 use swath_core::image::{Interpretation, Metadata};
@@ -10,6 +11,7 @@ use swath_core::strip::{Cursor, RowSource, Rows, Window};
 use swath_core::Executor;
 
 use super::assemble::{assemble, Assembler, Layout, Scratch};
+use super::colour::ColourModel;
 use super::render::Planes;
 use super::types::Decoded;
 
@@ -61,6 +63,43 @@ impl Planar {
             progressive: self.progressive,
             parallel_scans: self.parallel_scans,
         }
+    }
+}
+
+/// One component's stored samples (not level-shifted) and its subsampling: `rx × ry` output
+/// pixels per sample.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct CompView<'a> {
+    pub(crate) data: &'a [u8],
+    pub(crate) stride: usize,
+    pub(crate) w: usize,
+    pub(crate) h: usize,
+    pub(crate) rx: usize,
+    pub(crate) ry: usize,
+}
+
+impl Planar {
+    /// The Y plane of a grey image, or the Y, Cb, Cr planes of a JFIF YCbCr one, as stored;
+    /// `None` for the other colour models, whose stored samples are not those planes.
+    pub(crate) fn ycc(&self) -> Option<Vec<CompView<'_>>> {
+        let wanted = match self.layout.model {
+            ColourModel::Grey => 1,
+            ColourModel::YCbCr => 3,
+            _ => return None,
+        };
+        let p = &self.planes;
+        (p.data.len() == wanted).then(|| {
+            (0..wanted)
+                .map(|c| CompView {
+                    data: &p.data[c],
+                    stride: p.stride[c],
+                    w: p.valid[c].0,
+                    h: p.valid[c].1,
+                    rx: p.plans[c].rx,
+                    ry: p.plans[c].ry,
+                })
+                .collect()
+        })
     }
 }
 

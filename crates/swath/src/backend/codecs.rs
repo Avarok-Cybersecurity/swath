@@ -8,7 +8,7 @@ use super::resample::PIXEL_LIMIT;
 use crate::foreign::{Format, Load};
 use crate::ops::{FailOn, ResizeOptions};
 
-pub(crate) use super::encode::{encode, jpeg_rows};
+pub(crate) use super::encode::{encode, jpeg_planes, jpeg_rows};
 
 /// Ancillary bytes (ICC, text, EXIF) a PNG may carry unless `unlimited` is set: 64 MiB.
 const METADATA_LIMIT: usize = 64 << 20;
