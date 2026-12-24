@@ -1,6 +1,6 @@
 # 00 — Recon (phase 0)
 
-Written by the spec agent (dirty side) on 2026-12-23. Everything here is from public pages,
+Written by the spec author (dirty side) on 2026-12-23. Everything here is from public pages,
 registry metadata and black-box runs; no implementation source was opened. Sources: SOURCES.md.
 
 ## Versions matched

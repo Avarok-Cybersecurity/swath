@@ -75,4 +75,4 @@ If, after the codec and kernels are in, the headline (thumbnail of the 5–6 k p
 libvips in-process) is below 2×, the native claim is dropped and the fallback claim is measured
 instead: ≥ 2× over the fastest pure-Rust pipeline (`image` + `fast_image_resize`) natively and
 over photon-rs in wasm. If that is also below 2× after two structural A/B attempts that each move
-the result by less than 5%, the project stops and REFRESH.md records the numbers.
+the result by less than 5%, the project stops and records the numbers.
