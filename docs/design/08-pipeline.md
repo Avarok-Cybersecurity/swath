@@ -230,6 +230,13 @@ IDCT and FDCT).
   coding, resample). They are where the remaining 1.3× gap is; fusion cannot reach them.
 - **Crop before the IDCT.** `decode_planar` inverse-transforms every block; a crop could skip
   the blocks it removes (a few columns on the bench, so small here, large for real crops).
+- **Coefficient-domain transcode** (measured, not built). Keeping the decoder's quantised
+  coefficients costs no time at one thread (two-pass decode vs the fused one: -1.3% to +2.5%,
+  noise) but 2 bytes a sample next to the planes' 1: peak RSS at one thread goes 75 -> 151 MB
+  (car), 52 -> 87 (phone), 78 -> 147 (square) for transcode and the same for vips-bench, and
+  even without the planes the coefficients alone exceed round 1's peak plus 10% on all three.
+  It needs a compact coefficient store (non-zeros only, from the entropy decoder) as the one
+  representation between entropy decoding and a band-wise inverse DCT.
 - **A PNG row source** (swath-codecs, outside this lever's scope): PNG decodes eagerly, so a PNG
   chain fuses only from the first operation on.
 - **More row forms**: `reducev`, non-uchar formats, `sharpen`, colour operations, the thumbnail
