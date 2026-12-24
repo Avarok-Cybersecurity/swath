@@ -9,8 +9,40 @@ pub enum Job {
     /// libvips' own benchmark shape: crop 100 px from every edge, shrink by 10% with a linear
     /// kernel, 3×3 integer sharpen (centre 16, neighbours −1, scale 8), JPEG at quality 75.
     VipsBench,
-    /// Decode and re-encode at quality 75.
+    /// Decode and re-encode in the input's format: JPEG at quality 75, PNG at the saver's
+    /// defaults (libvips pngsave: zlib level 6, filter none, 8-bit).
     Transcode,
+}
+
+/// The input's container format, sniffed from its first bytes. Thumbnail and vips-bench write
+/// JPEG whatever the input (libvips' benchmark keeps one output format); transcode keeps it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Input {
+    /// JFIF / EXIF JPEG (`FF D8 FF`).
+    Jpeg,
+    /// PNG (the 8-byte PNG signature).
+    Png,
+}
+
+impl Input {
+    /// Recognises JPEG and PNG by their signatures.
+    pub fn sniff(bytes: &[u8]) -> Option<Input> {
+        if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+            Some(Input::Jpeg)
+        } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            Some(Input::Png)
+        } else {
+            None
+        }
+    }
+
+    /// The name written to the results (`jpeg` / `png`).
+    pub fn name(self) -> &'static str {
+        match self {
+            Input::Jpeg => "jpeg",
+            Input::Png => "png",
+        }
+    }
 }
 
 /// Parses `thumbnail-400`, `vips-bench`, `transcode`.

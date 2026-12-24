@@ -25,6 +25,15 @@ pub(super) fn round_all<T: Copy + Into<u32>>(sums: &[T], n: u32, out: &mut [u8])
         for (o, &s) in out.iter_mut().zip(sums) {
             *o = ((s.into() + half) >> shift) as u8;
         }
+    } else if n <= RECIPROCAL_MAX {
+        // floor((x + 0.5) / n) in f32 equals x / n: the true quotient sits at least 0.5 / n
+        // from an integer and the f32 error is below 2^-23 · x / n < 0.5 / n while
+        // x < 2^22 (every sum is at most 255 · n). Four lanes per instruction, where an
+        // integer division is a scalar one per sample. Exhaustively checked below.
+        let (bias, inv) = (n / 2 - 1, 1.0 / n as f32);
+        for (o, &s) in out.iter_mut().zip(sums) {
+            *o = (((s.into() + bias) as f32 + 0.5) * inv) as u8;
+        }
     } else {
         let bias = n / 2 - 1;
         for (o, &s) in out.iter_mut().zip(sums) {
@@ -32,6 +41,9 @@ pub(super) fn round_all<T: Copy + Into<u32>>(sums: &[T], n: u32, out: &mut [u8])
         }
     }
 }
+
+/// Largest box for the reciprocal rounding: `255 · n + n < 2^22`.
+const RECIPROCAL_MAX: u32 = (1 << 22) / 256 - 1;
 
 pub(super) fn hbox_n<const B: usize>(src: &[u8], k: usize, out: &mut [u8]) {
     let width = src.len() / B;
@@ -79,7 +91,20 @@ pub(super) fn hbox_any(src: &[u8], k: usize, bands: usize, out: &mut [u8]) {
 
 #[cfg(test)]
 mod tests {
-    use super::box_round;
+    use super::{box_round, round_all, RECIPROCAL_MAX};
+
+    #[test]
+    fn reciprocal_rounding_equals_the_division() {
+        let sizes = (2..=300).chain([511, 1000, 4097, 9999, RECIPROCAL_MAX, RECIPROCAL_MAX + 1]);
+        for n in sizes.filter(|n| !n.is_power_of_two()) {
+            let sums: alloc::vec::Vec<u32> = (0..=255 * n).collect();
+            let mut out = alloc::vec![0u8; sums.len()];
+            round_all(&sums, n, &mut out);
+            for (&s, &o) in sums.iter().zip(&out) {
+                assert_eq!(o, box_round(s, n), "sum {s} of {n}");
+            }
+        }
+    }
 
     #[test]
     fn box_rounding_follows_the_measured_rule() {

@@ -6,14 +6,17 @@
 mod api;
 mod axis;
 mod bilinear;
+mod boxrows;
 mod downscale;
 mod enlarge;
 mod fast_u8;
 mod kernel;
 mod pipeline;
+mod rows;
 mod sample;
 mod table;
 pub mod thumbnail;
 
 pub use api::{reduce, reduceh, reducev, resize, shrink, shrinkh, shrinkv, Resize};
 pub use kernel::Kernel;
+pub use rows::ReduceRows;

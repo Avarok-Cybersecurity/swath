@@ -27,6 +27,30 @@ pub(crate) trait Sample: Copy + Default + Send + Sync + 'static {
     const JOINT_BILINEAR: bool;
     /// One output row of the joint bilinear enlarge ([`bilinear`](crate::resample::bilinear)).
     fn bilinear(rows: [&[Self]; 2], fy: &[f64], h: &Table, bands: usize, out: &mut [Self]);
+    /// Whole output rows of a reduce at once (no enlarging stage); `false`, touching nothing,
+    /// leaves them to [`vpass`](Sample::vpass) and [`hpass`](Sample::hpass) row by row, which
+    /// is all formats without a block kernel do. `scratch` persists across the calls of a band.
+    fn reduce_strip(
+        _job: &StripIn<'_, Self>,
+        _out: &mut [Self],
+        _scratch: (&mut Vec<Self>, &mut Vec<usize>),
+    ) -> bool {
+        false
+    }
+}
+
+/// The input of [`Sample::reduce_strip`]: `rows` hold input rows `first ..` of `row` samples,
+/// each `stride` after the last and the first at `offset`; output rows start at `r0`.
+pub(crate) struct StripIn<'a, S> {
+    pub rows: &'a [S],
+    pub first: usize,
+    pub row: usize,
+    pub stride: usize,
+    pub offset: usize,
+    pub bands: usize,
+    pub v: Option<&'a Table>,
+    pub h: Option<&'a Table>,
+    pub r0: usize,
 }
 
 /// Index of the `i`-th pixel of block `b`, padded with the last pixel.

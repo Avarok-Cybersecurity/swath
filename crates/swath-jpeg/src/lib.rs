@@ -14,5 +14,6 @@ pub(crate) mod meta;
 pub mod tables;
 
 pub use dec::{
-    decode, read_header, ColourModel, Component, DecodeOptions, Decoded, FailOn, Header,
+    decode, decode_planar, read_header, ColourModel, Component, DecodeOptions, Decoded, FailOn,
+    Header, Planar, PlanarRows,
 };

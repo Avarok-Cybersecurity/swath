@@ -17,12 +17,12 @@ pub(crate) struct Geom {
 }
 
 /// How many jobs to cut an image of `h` rows into.
-fn parts<E: Executor + ?Sized>(exec: &E, h: usize) -> usize {
+pub(super) fn parts<E: Executor + ?Sized>(exec: &E, h: usize) -> usize {
     (exec.workers() * 4).clamp(1, h.max(1))
 }
 
 /// Copies `row` (w pixels of b bands) into `dst` with `left` and `right` pixels of edge copies.
-fn pad_row<T: Copy>(row: &[T], b: usize, left: usize, right: usize, dst: &mut Vec<T>) {
+pub(super) fn pad_row<T: Copy>(row: &[T], b: usize, left: usize, right: usize, dst: &mut Vec<T>) {
     dst.clear();
     let (first, last) = (&row[..b], &row[row.len() - b..]);
     for _ in 0..left {
@@ -57,7 +57,7 @@ fn hpass<R: Arith>(
 
 /// Source row for output row `y` and tap `j` of a mask with centre `c`, clamped to the image.
 #[inline]
-fn src_row(y: usize, j: usize, c: usize, h: usize) -> usize {
+pub(super) fn src_row(y: usize, j: usize, c: usize, h: usize) -> usize {
     (y + j).saturating_sub(c).min(h - 1)
 }
 

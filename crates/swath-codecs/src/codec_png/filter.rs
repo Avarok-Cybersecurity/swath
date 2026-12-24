@@ -5,7 +5,9 @@ use crate::options::PngFilter;
 
 const TYPES: [u8; 5] = [0, 1, 2, 3, 4];
 
-fn paeth(a: u8, b: u8, c: u8) -> u8 {
+/// The Paeth predictor (clause 9.4): of a (left), b (up), c (up-left), the one closest to
+/// `a + b - c`, ties going to a, then b.
+pub(super) fn paeth(a: u8, b: u8, c: u8) -> u8 {
     let p = i16::from(a) + i16::from(b) - i16::from(c);
     let (pa, pb, pc) = (
         (p - i16::from(a)).abs(),
@@ -142,6 +144,19 @@ mod tests {
                 cur,
                 "{choice:?}"
             );
+        }
+    }
+
+    #[test]
+    fn paeth_ties_go_to_a_then_b() {
+        // (a, b, c) -> predictor: nearest to a + b - c, ties to a, then b.
+        for (a, b, c, want) in [
+            (0, 9, 3, 9),
+            (10, 10, 3, 10),
+            (5, 15, 10, 10),
+            (200, 100, 150, 150),
+        ] {
+            assert_eq!(paeth(a, b, c), want, "{a} {b} {c}");
         }
     }
 

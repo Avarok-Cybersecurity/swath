@@ -1,5 +1,5 @@
 {
-  "about": "Benchmark inputs. Fetched by bench/fetch-fixtures.mjs into bench/fixtures/ (git-ignored) and checked against sha1 (the hash Wikimedia Commons publishes). All CC0.",
+  "about": "Benchmark inputs. Fetched by bench/fetch-fixtures.mjs into bench/fixtures/ (git-ignored) and checked against sha1 (the hash Wikimedia Commons publishes). All CC0. Each also has a PNG derived from it by bench/make-png-fixtures.mjs (vips 8.19 pngsave: 8-bit RGB, compression 6, filter none, metadata kept), pinned by \"png\".sha1.",
   "fixtures": [
     {
       "id": "car-5472",
@@ -8,8 +8,15 @@
       "page": "https://commons.wikimedia.org/wiki/File:!941_Lincoln_Continental_Coupe,_Series_57_-_Automobile_Driving_Museum_-_El_Segundo,_CA_-_DSC01970.jpg",
       "author": "Daderot",
       "licence": "CC0-1.0",
-      "width": 5472, "height": 3648, "bytes": 8279272,
-      "sha1": "8ceec9cf4dd3ff6f5469dfa7955f7d9161f0990d"
+      "width": 5472,
+      "height": 3648,
+      "bytes": 8279272,
+      "sha1": "8ceec9cf4dd3ff6f5469dfa7955f7d9161f0990d",
+      "png": {
+        "file": "car-5472.png",
+        "bytes": 31214193,
+        "sha1": "b986dc359c274c40462649bfc9dca2180d5fad7f"
+      }
     },
     {
       "id": "square-5664",
@@ -18,8 +25,15 @@
       "page": "https://commons.wikimedia.org/wiki/File:!Defurovy_La%C5%BEany_-_n%C3%A1m%C4%9Bst%C3%AD.jpg",
       "author": "01x07x2022000",
       "licence": "CC0-1.0",
-      "width": 5664, "height": 4248, "bytes": 7250521,
-      "sha1": "b8dc7617fabd8d8f2fdf2037887101c1758296d9"
+      "width": 5664,
+      "height": 4248,
+      "bytes": 7250521,
+      "sha1": "b8dc7617fabd8d8f2fdf2037887101c1758296d9",
+      "png": {
+        "file": "square-5664.png",
+        "bytes": 36794454,
+        "sha1": "7cb28704aa01923171a83b249cced2c8d1991f66"
+      }
     },
     {
       "id": "phone-4032",
@@ -28,8 +42,15 @@
       "page": "https://commons.wikimedia.org/wiki/File:1998_Pontiac_Grand_Prix,_front_left,_4-5-2021.jpg",
       "author": "BlueCrabRedCrab",
       "licence": "CC0-1.0",
-      "width": 4032, "height": 3024, "bytes": 2519375,
-      "sha1": "1aa7568bbfddbaecadd7986001d7ad1f7487ab7d"
+      "width": 4032,
+      "height": 3024,
+      "bytes": 2519375,
+      "sha1": "1aa7568bbfddbaecadd7986001d7ad1f7487ab7d",
+      "png": {
+        "file": "phone-4032.png",
+        "bytes": 20026555,
+        "sha1": "8c1cc4eb8cd5a883e19631b7f80bd87cb8637171"
+      }
     }
   ]
 }

@@ -30,6 +30,12 @@ Apache-2.0), zune-jpeg, jpeg-decoder and jpeg-encoder are development-only bench
 yardsticks; the `libvips` crate is a benchmark contender in bench/ only. None of these is part
 of any published build except the listed dependencies.
 
+swath-jpeg's accurate integer forward and inverse DCTs and its reduced-size inverse transforms
+follow the algorithms of the Independent JPEG Group's libjpeg as published in libjpeg-turbo
+(jidctint.c and jidctred.c were read; IJG licence / BSD-3-Clause), reimplemented in Rust: this
+software is based in part on the work of the Independent JPEG Group. Further dependencies: wide
+(Zlib OR Apache-2.0 OR MIT) with safe_arch and bytemuck, and crc32fast (MIT OR Apache-2.0).
+
 This licence grants no patent licence for any image or compression standard.
 
 The brand assets under assets/ are swath's own. The benchmark photographs are CC0 works from

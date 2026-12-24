@@ -1,7 +1,10 @@
 // Runs every benchmark cell as five cold processes in random order and writes one JSON line per
 // cell to bench/results/<run>.jsonl. Usage:
-//   node bench/drive.mjs <run-name> [--threads=1]
-// Needs bench/fixtures (node bench/fetch-fixtures.mjs) and the release build:
+//   node bench/drive.mjs <run-name> [--threads=1] [--inputs=jpeg,png] [--contenders=swath,libvips]
+// Every fixture is run from its JPEG and from the PNG derived from it; a PNG cell's fixture is
+// "<id>-png" (so JPEG-only charts never see it) and every line says its "input".
+// Needs bench/fixtures (node bench/fetch-fixtures.mjs, then node bench/make-png-fixtures.mjs)
+// and the release build:
 //   CARGO_TARGET_DIR=target/bench RUSTFLAGS="-L /opt/homebrew/lib" cargo build --release
 //     --manifest-path bench/Cargo.toml
 import { execFileSync } from 'node:child_process';
@@ -12,13 +15,21 @@ const ROOT = new URL('../', import.meta.url);
 const BIN = new URL('target/bench/release/swath-bench', ROOT).pathname;
 const PROCESSES = 5;
 const ITERATIONS = 5;
-const CONTENDERS = ['swath', 'libvips', 'fast_image_resize', 'image'];
+const ALL_CONTENDERS = ['swath', 'libvips', 'fast_image_resize', 'image'];
 const WORKLOADS = ['thumbnail-400', 'vips-bench', 'transcode'];
 
 const [run, ...flags] = process.argv.slice(2);
 if (!run) throw new Error('usage: node bench/drive.mjs <run-name> [--threads=1]');
 const threadsFlag = flags.find((f) => f.startsWith('--threads='));
 const threads = threadsFlag ? Number(threadsFlag.split('=')[1]) : null;
+const inputs = (flags.find((f) => f.startsWith('--inputs='))?.split('=')[1] ?? 'jpeg,png').split(',');
+const CONTENDERS = (flags.find((f) => f.startsWith('--contenders='))?.split('=')[1] ?? ALL_CONTENDERS.join(',')).split(',');
+for (const c of CONTENDERS) if (!ALL_CONTENDERS.includes(c)) throw new Error(`unknown contender ${c}`);
+const INPUTS = {
+  jpeg: (f) => ({ fixture: f.id, file: f.file }),
+  png: (f) => ({ fixture: `${f.id}-png`, file: f.png.file }),
+};
+for (const i of inputs) if (!INPUTS[i]) throw new Error(`unknown input ${i} (jpeg, png)`);
 
 const fixtures = JSON.parse(readFileSync(new URL('bench/fixtures.json', ROOT), 'utf8')).fixtures;
 const lockVersion = (name) => {
@@ -59,10 +70,12 @@ mkdirSync(outDir, { recursive: true });
 const outFile = new URL(`${run}.jsonl`, outDir);
 if (existsSync(outFile)) rmSync(outFile);
 
-const cells = fixtures.flatMap((f) => WORKLOADS.flatMap((w) => CONTENDERS.map((c) => ({ f, w, c }))));
-for (const { f, w, c } of shuffle(cells)) {
+const cells = fixtures.flatMap((f) => inputs.flatMap((input) =>
+  WORKLOADS.flatMap((w) => CONTENDERS.map((c) => ({ f, input, w, c })))));
+for (const { f, input: format, w, c } of shuffle(cells)) {
   const load = os.loadavg()[0];
-  const input = new URL(`bench/fixtures/${f.file}`, ROOT).pathname;
+  const { fixture, file } = INPUTS[format](f);
+  const input = new URL(`bench/fixtures/${file}`, ROOT).pathname;
   const perProcess = [];
   let outBytes = 0;
   for (let p = 0; p < PROCESSES; p += 1) {
@@ -72,11 +85,11 @@ for (const { f, w, c } of shuffle(cells)) {
     outBytes = r.outBytes;
   }
   const line = {
-    run, date: new Date().toISOString().slice(0, 10), workload: w, fixture: f.id,
+    run, date: new Date().toISOString().slice(0, 10), workload: w, fixture, input: format,
     contender: c, version: versions[c], threads: threads ?? 'default',
     ms: Number(median(perProcess).toFixed(3)), processMediansMs: perProcess,
     outBytes, load1: Number(load.toFixed(2)), ...machine,
   };
   appendFileSync(outFile, `${JSON.stringify(line)}\n`);
-  console.log(`${w} ${f.id} ${c}: ${line.ms} ms (load ${line.load1})`);
+  console.log(`${w} ${fixture} ${c}: ${line.ms} ms (load ${line.load1})`);
 }

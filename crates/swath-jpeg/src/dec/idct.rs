@@ -1,112 +1,164 @@
-//! Inverse DCT (T.81 A.3.3) in f32, full size and reduced.
+//! Inverse DCT (T.81 A.3.3), full size and reduced.
 //!
-//! The 8×8 transform is separable; each 1-D pass works on eight lanes at once (one per column,
-//! then one per row after a transpose), written as straight loops over `[f32; 8]` so that LLVM
-//! vectorises them.
+//! The full-size transform is the Loeffler–Ligtenberg–Moschytz factorisation in 32-bit fixed
+//! point with 13 fractional bits, columns first with 2 extra bits kept between the passes: the
+//! "islow" arithmetic of the IJG and libjpeg-turbo decoders (jidctint.c), whose rounding libvips'
+//! output carries (byte-identical at full size, tests/vips_diff.rs). The vertical pass works on
+//! all eight columns at once; the horizontal one is the same transform as a matrix product per
+//! row (exact: the butterfly is linear), which needs no transpose. Both are straight loops over
+//! `[_; 8]` that LLVM vectorises. Arithmetic wraps, so that damaged coefficients give garbage
+//! and never a panic.
 //!
 //! Reduced sizes are in [`super::idct_reduced`].
+/// `round(c · 2¹³)` of the factorisation's constants.
+const F0_298: i32 = 2446;
+const F0_390: i32 = 3196;
+const F0_541: i32 = 4433;
+const F0_765: i32 = 6270;
+const F0_899: i32 = 7373;
+const F1_175: i32 = 9633;
+const F1_501: i32 = 12299;
+const F1_847: i32 = 15137;
+const F1_961: i32 = 16069;
+const F2_053: i32 = 16819;
+const F2_562: i32 = 20995;
+const F3_072: i32 = 25172;
 
-/// `cos(kπ/16) / 2` for k = 0..8 (k = 0 holds `cos(4π/16) / 2`, the weight of `C(0) = 1/√2`).
-const C: [f32; 8] = [
-    0.353_553_39,
-    0.490_392_64,
-    0.461_939_77,
-    0.415_734_8,
-    0.353_553_39,
-    0.277_785_12,
-    0.191_341_72,
-    0.097_545_16,
-];
-
-type Lanes = [[f32; 8]; 8];
-
-/// The 8-point inverse DCT of `v[u][lane]` along `u`, for all eight lanes.
+/// The 8-point inverse DCT of `x` in 2¹³ fixed point, before descaling (wrapping arithmetic).
 #[inline(always)]
-fn pass(v: &Lanes) -> Lanes {
-    let mut o = [[0f32; 8]; 8];
+const fn butterfly(x: [i32; 8]) -> [i32; 8] {
+    let (add, sub) = (i32::wrapping_add, i32::wrapping_sub);
+    let mul = i32::wrapping_mul;
+    let z1 = mul(add(x[2], x[6]), F0_541);
+    let t2 = sub(z1, mul(x[6], F1_847));
+    let t3 = add(z1, mul(x[2], F0_765));
+    let t0 = add(x[0], x[4]).wrapping_shl(13);
+    let t1 = sub(x[0], x[4]).wrapping_shl(13);
+    let (e0, e3, e1, e2) = (add(t0, t3), sub(t0, t3), add(t1, t2), sub(t1, t2));
+    let (a7, a5, a3, a1) = (x[7], x[5], x[3], x[1]);
+    let z1 = mul(add(a7, a1), -F0_899);
+    let z2 = mul(add(a5, a3), -F2_562);
+    let z5 = mul(add(add(a7, a3), add(a5, a1)), F1_175);
+    let z3 = add(mul(add(a7, a3), -F1_961), z5);
+    let z4 = add(mul(add(a5, a1), -F0_390), z5);
+    let b0 = add(add(mul(a7, F0_298), z1), z3);
+    let b1 = add(add(mul(a5, F2_053), z2), z4);
+    let b2 = add(add(mul(a3, F3_072), z2), z3);
+    let b3 = add(add(mul(a1, F1_501), z1), z4);
+    [
+        add(e0, b3),
+        add(e1, b2),
+        add(e2, b1),
+        add(e3, b0),
+        sub(e3, b0),
+        sub(e2, b1),
+        sub(e1, b2),
+        sub(e0, b3),
+    ]
+}
+
+/// `K[k][n]`: the weight of input `k` in output `n` of [`butterfly`], which is linear: the
+/// horizontal pass is this matrix product, row by row, so that it needs no transpose and skips
+/// the columns that are zero.
+const K: [[i32; 8]; 8] = {
+    let mut m = [[0; 8]; 8];
+    let mut k = 0;
+    while k < 8 {
+        let mut e = [0; 8];
+        e[k] = 1;
+        m[k] = butterfly(e);
+        k += 1;
+    }
+    m
+};
+
+/// Rounding shifts after the vertical pass (13 − 2) and the horizontal one (13 + 2 + 3).
+const PASS1: u32 = 11;
+const PASS2: u32 = 18;
+
+/// The vertical pass over all eight columns at once (lane `u`): `out[y][u]`, descaled.
+#[inline(always)]
+fn vertical(x: &[[i32; 8]; 8]) -> [[i32; 8]; 8] {
+    let mut o = [[0; 8]; 8];
     for l in 0..8 {
-        let (x0, x1, x2, x3) = (v[0][l], v[1][l], v[2][l], v[3][l]);
-        let (x4, x5, x6, x7) = (v[4][l], v[5][l], v[6][l], v[7][l]);
-        let t0 = C[4] * (x0 + x4);
-        let t1 = C[4] * (x0 - x4);
-        let t2 = C[2] * x2 + C[6] * x6;
-        let t3 = C[6] * x2 - C[2] * x6;
-        let (e0, e1, e2, e3) = (t0 + t2, t1 + t3, t1 - t3, t0 - t2);
-        let o0 = C[1] * x1 + C[3] * x3 + C[5] * x5 + C[7] * x7;
-        let o1 = C[3] * x1 - C[7] * x3 - C[1] * x5 - C[5] * x7;
-        let o2 = C[5] * x1 - C[1] * x3 + C[7] * x5 + C[3] * x7;
-        let o3 = C[7] * x1 - C[5] * x3 + C[3] * x5 - C[1] * x7;
-        o[0][l] = e0 + o0;
-        o[7][l] = e0 - o0;
-        o[1][l] = e1 + o1;
-        o[6][l] = e1 - o1;
-        o[2][l] = e2 + o2;
-        o[5][l] = e2 - o2;
-        o[3][l] = e3 + o3;
-        o[4][l] = e3 - o3;
+        let r = butterfly(core::array::from_fn(|k| x[k][l]));
+        for (o, r) in o.iter_mut().zip(r) {
+            o[l] = r.wrapping_add(1 << (PASS1 - 1)) >> PASS1;
+        }
     }
     o
 }
 
+/// Lane-wise OR of the rows of `rows` (a multiple of 8 long).
 #[inline(always)]
-pub(crate) fn to_u8(v: f32) -> u8 {
-    (v + 128.5).clamp(0.0, 255.0) as u8
+fn lane_or(rows: &[i16]) -> [i16; 8] {
+    let mut m = [0i16; 8];
+    for r in rows.chunks_exact(8) {
+        for (m, &x) in m.iter_mut().zip(r) {
+            *m |= x;
+        }
+    }
+    m
 }
 
 #[inline(always)]
-pub(crate) fn has_ac(blk: &[i16; 64]) -> bool {
-    blk[1..].iter().fold(0i16, |a, &c| a | c) != 0
+fn any(v: [i16; 8]) -> bool {
+    v.iter().map(|&x| x as u16).max() != Some(0)
 }
 
-/// Full-size inverse DCT of a quantised block stored column-major (`blk[u * 8 + v]`, see
+/// The output sample of a block whose only nonzero coefficient is `dc` (dequantised by `q`):
+/// `round(dc · q / 8) + 128`, clamped.
+#[inline(always)]
+pub(crate) fn dc_sample(dc: i16, q: i32) -> u8 {
+    ((dc as i32 * q + 1028) >> 3).clamp(0, 255) as u8
+}
+
+/// Full-size inverse DCT of a quantised block in natural order (`blk[v * 8 + u]`, see
 /// `geom::STORE`); `q` holds the dequantisation factors in the same order. Writes 8 rows of 8
 /// samples at `out[row * stride..]`.
-pub(crate) fn idct8(blk: &[i16; 64], q: &[f32; 64], out: &mut [u8], stride: usize) {
-    if !has_ac(blk) {
-        return fill(to_u8(blk[0] as f32 * q[0] / 8.0), 8, out, stride);
+pub(crate) fn idct8(blk: &[i16; 64], q: &[i32; 64], out: &mut [u8], stride: usize) {
+    let below = lane_or(&blk[8..]);
+    let first: [i16; 8] = core::array::from_fn(|u| blk[u]);
+    if !any(below) && first[1..].iter().all(|&c| c == 0) {
+        return fill_rect(dc_sample(blk[0], q[0]), 8, 8, out, stride);
     }
-    // v[u][lane v]: the horizontal pass transforms along u for all eight rows at once.
-    let mut v = [[0f32; 8]; 8];
-    for ((row, b), qq) in v.iter_mut().zip(blk.chunks_exact(8)).zip(q.chunks_exact(8)) {
-        for ((x, &c), &f) in row.iter_mut().zip(b).zip(qq) {
-            *x = c as f32 * f;
-        }
-    }
-    let h = pass(&v);
-    let mut t = [[0f32; 8]; 8];
-    for (x, row) in h.iter().enumerate() {
-        for (vv, &val) in row.iter().enumerate() {
-            t[vv][x] = val;
-        }
-    }
-    let res = pass(&t);
-    for (line, r) in out.chunks_mut(stride).zip(res.iter()) {
-        for (px, &val) in line[..8].iter_mut().zip(r) {
-            *px = to_u8(val);
-        }
-    }
-}
-
-fn fill(v: u8, n: usize, out: &mut [u8], stride: usize) {
-    fill_rect(v, n, n, out, stride);
-}
-
-/// Inverse DCT of `blk` producing `sx`×`sy` samples (each 8, 4, 2 or 1).
-#[inline]
-pub(crate) fn idct(
-    sx: usize,
-    sy: usize,
-    blk: &[i16; 64],
-    q: &[f32; 64],
-    out: &mut [u8],
-    stride: usize,
-) {
-    if sx == 8 && sy == 8 {
-        idct8(blk, q, out, stride);
-    } else if !has_ac(blk) {
-        fill_rect(to_u8(blk[0] as f32 * q[0] / 8.0), sx, sy, out, stride);
+    let deq =
+        |r: usize| -> [i32; 8] { core::array::from_fn(|u| blk[r * 8 + u] as i32 * q[r * 8 + u]) };
+    // Without vertical AC every row of the vertical pass is the first one, scaled.
+    let ws = if any(below) {
+        vertical(&core::array::from_fn(deq))
     } else {
-        super::idct_reduced::rect(sx, sy, blk, q, out, stride);
+        [deq(0).map(|v| v << 2); 8]
+    };
+    // Horizontal pass: Σ_u ws[y][u] · K[u], over the columns up to the last nonzero one.
+    let cols: [i16; 8] = core::array::from_fn(|u| below[u] | first[u]);
+    let used = cols.iter().rposition(|&c| c != 0).map_or(0, |u| u + 1);
+    // The level shift rides on the rounding term: (s + r + 128·2¹⁸) >> 18 = ((s + r) >> 18) + 128.
+    let mut acc = [[(1i32 << (PASS2 - 1)) + (128 << PASS2); 8]; 8];
+    for (u, kr) in K.iter().enumerate().take(used) {
+        for (a, wy) in acc.iter_mut().zip(&ws) {
+            let w = wy[u];
+            for (a, &k) in a.iter_mut().zip(kr) {
+                *a = a.wrapping_add(w.wrapping_mul(k));
+            }
+        }
+    }
+    for (a, line) in acc.iter().zip(out.chunks_mut(stride)) {
+        for (o, &a) in line[..8].iter_mut().zip(a) {
+            *o = (a >> PASS2).clamp(0, 255) as u8;
+        }
+    }
+}
+
+/// Inverse DCT of `blk` producing `n`×`n` samples (8, 4, 2 or 1).
+#[inline]
+pub(crate) fn idct(n: usize, blk: &[i16; 64], q: &[i32; 64], out: &mut [u8], stride: usize) {
+    match n {
+        8 => idct8(blk, q, out, stride),
+        4 => super::idct_reduced::idct4(blk, q, out, stride),
+        2 => super::idct_reduced::idct2(blk, q, out, stride),
+        // At 1×1 the output is the block mean, the DC term alone.
+        _ => fill_rect(dc_sample(blk[0], q[0]), 1, 1, out, stride),
     }
 }
 

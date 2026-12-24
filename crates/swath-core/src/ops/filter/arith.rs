@@ -3,7 +3,7 @@
 //! The engine multiplies widened samples by coefficients of type `Acc`, sums them, and calls
 //! `finish` once per output sample. Inner loops are plain zips over slices so LLVM vectorises
 //! them.
-use core::ops::{Add, Mul};
+use core::ops::{Add, Mul, Shr};
 
 /// How samples are widened, weighted and turned back into output samples.
 pub(crate) trait Arith: Sync {
@@ -91,6 +91,7 @@ exact_int!(i32);
 
 /// [`ExactInt`] for uchar when every sum fits an `i32` (twice the lanes of `i64`): the same
 /// half-up division, by a shift when the scale is a power of two.
+#[derive(Clone, Copy, Debug)]
 pub(crate) struct ExactU8 {
     /// Divisor, positive.
     pub scale: i32,
@@ -98,6 +99,8 @@ pub(crate) struct ExactU8 {
     pub shift: Option<u32>,
     /// Whole-number offset added after dividing.
     pub offset: i32,
+    /// Bound on the magnitude of every partial sum, the rounding term and the offset together.
+    pub reach: i64,
 }
 
 impl ExactU8 {
@@ -114,8 +117,49 @@ impl ExactU8 {
                 .is_power_of_two()
                 .then(|| scale.trailing_zeros()),
             offset: offset as i32,
+            reach,
         })
     }
+
+    /// [`finish`](Arith::finish) over a run of sums held in `T`, the divisor's form decided
+    /// once outside the loop. With a power-of-two scale the rounding runs in `T` itself, which
+    /// is exact whenever `T` holds [`reach`](Self::reach): every term and partial result of
+    /// it lies within that bound.
+    #[inline(always)]
+    pub fn finish_run<T>(&self, acc: &[T], out: &mut [u8])
+    where
+        T: Copy + Add<Output = T> + Shr<u32, Output = T> + Ord + From<u8> + Into<i32>,
+        T: TryFrom<i32>,
+    {
+        let terms = (
+            T::try_from(self.scale / 2).ok(),
+            T::try_from(self.offset).ok(),
+        );
+        match (self.shift, terms) {
+            (Some(k), (Some(half), Some(offset))) => {
+                for (o, &a) in out.iter_mut().zip(acc) {
+                    *o = shift_round(a, half, k, offset);
+                }
+            }
+            _ => {
+                for (o, &a) in out.iter_mut().zip(acc) {
+                    *o = self.finish(a.into());
+                }
+            }
+        }
+    }
+}
+
+/// `clamp(((acc + half) >> k) + offset, 0, 255)`: the half-up division by `2^k` of
+/// [`ExactU8`], in any type wide enough for its terms.
+#[inline(always)]
+fn shift_round<T>(acc: T, half: T, k: u32, offset: T) -> u8
+where
+    T: Copy + Add<Output = T> + Shr<u32, Output = T> + Ord + From<u8> + Into<i32>,
+{
+    (((acc + half) >> k) + offset)
+        .clamp(T::from(0), T::from(255))
+        .into() as u8
 }
 
 impl Arith for ExactU8 {
@@ -128,11 +172,13 @@ impl Arith for ExactU8 {
     }
     #[inline]
     fn finish(&self, acc: i32) -> u8 {
-        let q = match self.shift {
-            Some(k) => (acc + self.scale / 2) >> k,
-            None => (acc + self.scale / 2).div_euclid(self.scale),
-        };
-        (q + self.offset).clamp(0, 255) as u8
+        match self.shift {
+            Some(k) => shift_round(acc, self.scale / 2, k, self.offset),
+            None => {
+                let q = (acc + self.scale / 2).div_euclid(self.scale);
+                (q + self.offset).clamp(0, 255) as u8
+            }
+        }
     }
 }
 

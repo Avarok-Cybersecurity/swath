@@ -18,9 +18,9 @@ categories = ["multimedia::images", "multimedia::encoding", "wasm"]
 workspace = true
 
 [dependencies]
-swath-core = { path = "../swath-core", version = "0.1.0" }
-swath-jpeg = { path = "../swath-jpeg", version = "0.1.0" }
-swath-codecs = { path = "../swath-codecs", version = "0.1.0" }
+swath-core = { path = "../swath-core", version = "0.2.0" }
+swath-jpeg = { path = "../swath-jpeg", version = "0.2.0" }
+swath-codecs = { path = "../swath-codecs", version = "0.2.0" }
 num-derive = "0.4.2"
 num-traits = "0.2.19"
 

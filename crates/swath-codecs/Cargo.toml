@@ -18,11 +18,13 @@ categories = ["multimedia::images", "multimedia::encoding"]
 workspace = true
 
 [dependencies]
-swath-core = { path = "../swath-core", version = "0.1.0" }
+swath-core = { path = "../swath-core", version = "0.2.0" }
 png = "0.18.1"
 image-webp = "0.2.5"
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 simd-adler32 = "0.3"
+# Already in the tree through `png`; hardware CRC-32 for the IDAT chunks the direct decoder reads.
+crc32fast = "1.5"
 
 [dev-dependencies]
 proptest = "1"

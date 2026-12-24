@@ -1,47 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 378" width="900" height="378" role="img" aria-label="libvips' benchmark shape: crop, shrink 10%, 3×3 sharpen, JPEG Q75">
-<rect width="900" height="378" fill="#16131f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 636" width="900" height="636" role="img" aria-label="libvips' benchmark shape: crop, shrink 10%, 3×3 sharpen, JPEG Q75">
+<rect width="900" height="636" fill="#16131f"/>
 <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <text x="20" y="30" font-size="18" font-weight="600" fill="#f1eefb">libvips' benchmark shape: crop, shrink 10%, 3×3 sharpen, JPEG Q75</text>
-<text x="20" y="52" font-size="13" fill="#b9b2cf">milliseconds per image, default threads, median of 5 processes, log scale, lower is better</text>
-<line x1="150.0" y1="64" x2="150.0" y2="338" stroke="#2e2a3b"/>
-<text x="150.0" y="354" font-size="11" text-anchor="middle" fill="#b9b2cf">10.0 ms</text>
-<line x1="470.0" y1="64" x2="470.0" y2="338" stroke="#2e2a3b"/>
-<text x="470.0" y="354" font-size="11" text-anchor="middle" fill="#b9b2cf">100 ms</text>
-<line x1="790.0" y1="64" x2="790.0" y2="338" stroke="#2e2a3b"/>
-<text x="790.0" y="354" font-size="11" text-anchor="middle" fill="#b9b2cf">1000 ms</text>
+<text x="20" y="52" font-size="13" fill="#b9b2cf">milliseconds per image, ONE thread each, median of 5 processes, log scale, lower is better</text>
+<line x1="150.0" y1="64" x2="150.0" y2="596" stroke="#2e2a3b"/>
+<text x="150.0" y="612" font-size="11" text-anchor="middle" fill="#b9b2cf">10.0 ms</text>
+<line x1="470.0" y1="64" x2="470.0" y2="596" stroke="#2e2a3b"/>
+<text x="470.0" y="612" font-size="11" text-anchor="middle" fill="#b9b2cf">100 ms</text>
+<line x1="790.0" y1="64" x2="790.0" y2="596" stroke="#2e2a3b"/>
+<text x="790.0" y="612" font-size="11" text-anchor="middle" fill="#b9b2cf">1000 ms</text>
 <text x="140" y="108" font-size="13" text-anchor="end" fill="#f1eefb">car-5472</text>
-<rect x="150" y="70" width="172.1" height="14" rx="2" fill="#22d3ee"/>
-<text x="328.1" y="81" font-size="11" fill="#b9b2cf">34.5 ms</text>
-<rect x="150" y="87" width="331.7" height="14" rx="2" fill="#9b87f5"/>
-<text x="487.7" y="98" font-size="11" fill="#b9b2cf">109 ms</text>
-<rect x="150" y="104" width="487.0" height="14" rx="2" fill="#8d88a3"/>
-<text x="643.0" y="115" font-size="11" fill="#b9b2cf">333 ms</text>
-<rect x="150" y="121" width="552.8" height="14" rx="2" fill="#5c5872"/>
-<text x="708.8" y="132" font-size="11" fill="#b9b2cf">534 ms</text>
+<rect x="150" y="70" width="347.5" height="14" rx="2" fill="#22d3ee"/>
+<text x="503.5" y="81" font-size="11" fill="#b9b2cf">122 ms</text>
+<rect x="150" y="87" width="381.8" height="14" rx="2" fill="#9b87f5"/>
+<text x="537.8" y="98" font-size="11" fill="#b9b2cf">156 ms</text>
+<rect x="150" y="104" width="515.1" height="14" rx="2" fill="#8d88a3"/>
+<text x="671.1" y="115" font-size="11" fill="#b9b2cf">407 ms</text>
+<rect x="150" y="121" width="545.2" height="14" rx="2" fill="#5c5872"/>
+<text x="701.2" y="132" font-size="11" fill="#b9b2cf">505 ms</text>
 <text x="140" y="194" font-size="13" text-anchor="end" fill="#f1eefb">square-5664</text>
-<rect x="150" y="156" width="197.1" height="14" rx="2" fill="#22d3ee"/>
-<text x="353.1" y="167" font-size="11" fill="#b9b2cf">41.3 ms</text>
-<rect x="150" y="173" width="328.2" height="14" rx="2" fill="#9b87f5"/>
-<text x="484.2" y="184" font-size="11" fill="#b9b2cf">106 ms</text>
-<rect x="150" y="190" width="510.0" height="14" rx="2" fill="#8d88a3"/>
-<text x="666.0" y="201" font-size="11" fill="#b9b2cf">393 ms</text>
-<rect x="150" y="207" width="577.3" height="14" rx="2" fill="#5c5872"/>
-<text x="733.3" y="218" font-size="11" fill="#b9b2cf">637 ms</text>
+<rect x="150" y="156" width="365.3" height="14" rx="2" fill="#22d3ee"/>
+<text x="521.3" y="167" font-size="11" fill="#b9b2cf">139 ms</text>
+<rect x="150" y="173" width="386.6" height="14" rx="2" fill="#9b87f5"/>
+<text x="542.6" y="184" font-size="11" fill="#b9b2cf">161 ms</text>
+<rect x="150" y="190" width="538.8" height="14" rx="2" fill="#8d88a3"/>
+<text x="694.8" y="201" font-size="11" fill="#b9b2cf">483 ms</text>
+<rect x="150" y="207" width="574.8" height="14" rx="2" fill="#5c5872"/>
+<text x="730.8" y="218" font-size="11" fill="#b9b2cf">626 ms</text>
 <text x="140" y="280" font-size="13" text-anchor="end" fill="#f1eefb">phone-4032</text>
-<rect x="150" y="242" width="104.6" height="14" rx="2" fill="#22d3ee"/>
-<text x="260.6" y="253" font-size="11" fill="#b9b2cf">21.2 ms</text>
-<rect x="150" y="259" width="230.3" height="14" rx="2" fill="#9b87f5"/>
-<text x="386.3" y="270" font-size="11" fill="#b9b2cf">52.4 ms</text>
-<rect x="150" y="276" width="412.5" height="14" rx="2" fill="#8d88a3"/>
-<text x="568.5" y="287" font-size="11" fill="#b9b2cf">195 ms</text>
-<rect x="150" y="293" width="478.7" height="14" rx="2" fill="#5c5872"/>
-<text x="634.7" y="304" font-size="11" fill="#b9b2cf">313 ms</text>
-<rect x="150" y="364" width="10" height="10" rx="2" fill="#22d3ee"/>
-<text x="164" y="373" font-size="11" fill="#f1eefb">swath 0.1.0</text>
-<rect x="325" y="364" width="10" height="10" rx="2" fill="#9b87f5"/>
-<text x="339" y="373" font-size="11" fill="#f1eefb">libvips 8.19.0</text>
-<rect x="500" y="364" width="10" height="10" rx="2" fill="#8d88a3"/>
-<text x="514" y="373" font-size="11" fill="#f1eefb">fast_image_resize 6.2 + image</text>
-<rect x="675" y="364" width="10" height="10" rx="2" fill="#5c5872"/>
-<text x="689" y="373" font-size="11" fill="#f1eefb">image 0.25</text>
+<rect x="150" y="242" width="257.2" height="14" rx="2" fill="#22d3ee"/>
+<text x="413.2" y="253" font-size="11" fill="#b9b2cf">63.6 ms</text>
+<rect x="150" y="259" width="284.7" height="14" rx="2" fill="#9b87f5"/>
+<text x="440.7" y="270" font-size="11" fill="#b9b2cf">77.6 ms</text>
+<rect x="150" y="276" width="441.3" height="14" rx="2" fill="#8d88a3"/>
+<text x="597.3" y="287" font-size="11" fill="#b9b2cf">239 ms</text>
+<rect x="150" y="293" width="472.7" height="14" rx="2" fill="#5c5872"/>
+<text x="628.7" y="304" font-size="11" fill="#b9b2cf">300 ms</text>
+<text x="140" y="366" font-size="13" text-anchor="end" fill="#f1eefb">car-5472-png</text>
+<rect x="150" y="328" width="376.1" height="14" rx="2" fill="#22d3ee"/>
+<text x="532.1" y="339" font-size="11" fill="#b9b2cf">150 ms</text>
+<rect x="150" y="345" width="409.1" height="14" rx="2" fill="#9b87f5"/>
+<text x="565.1" y="356" font-size="11" fill="#b9b2cf">190 ms</text>
+<rect x="150" y="362" width="526.6" height="14" rx="2" fill="#8d88a3"/>
+<text x="682.6" y="373" font-size="11" fill="#b9b2cf">442 ms</text>
+<rect x="150" y="379" width="556.6" height="14" rx="2" fill="#5c5872"/>
+<text x="712.6" y="390" font-size="11" fill="#b9b2cf">549 ms</text>
+<text x="140" y="452" font-size="13" text-anchor="end" fill="#f1eefb">square-5664-png</text>
+<rect x="150" y="414" width="396.8" height="14" rx="2" fill="#22d3ee"/>
+<text x="552.8" y="425" font-size="11" fill="#b9b2cf">174 ms</text>
+<rect x="150" y="431" width="427.9" height="14" rx="2" fill="#9b87f5"/>
+<text x="583.9" y="442" font-size="11" fill="#b9b2cf">217 ms</text>
+<rect x="150" y="448" width="553.4" height="14" rx="2" fill="#8d88a3"/>
+<text x="709.4" y="459" font-size="11" fill="#b9b2cf">536 ms</text>
+<rect x="150" y="465" width="585.0" height="14" rx="2" fill="#5c5872"/>
+<text x="741.0" y="476" font-size="11" fill="#b9b2cf">673 ms</text>
+<text x="140" y="538" font-size="13" text-anchor="end" fill="#f1eefb">phone-4032-png</text>
+<rect x="150" y="500" width="315.0" height="14" rx="2" fill="#22d3ee"/>
+<text x="471.0" y="511" font-size="11" fill="#b9b2cf">96.5 ms</text>
+<rect x="150" y="517" width="343.6" height="14" rx="2" fill="#9b87f5"/>
+<text x="499.6" y="528" font-size="11" fill="#b9b2cf">119 ms</text>
+<rect x="150" y="534" width="462.2" height="14" rx="2" fill="#8d88a3"/>
+<text x="618.2" y="545" font-size="11" fill="#b9b2cf">278 ms</text>
+<rect x="150" y="551" width="487.6" height="14" rx="2" fill="#5c5872"/>
+<text x="643.6" y="562" font-size="11" fill="#b9b2cf">334 ms</text>
+<rect x="150" y="622" width="10" height="10" rx="2" fill="#22d3ee"/>
+<text x="164" y="631" font-size="11" fill="#f1eefb">swath 0.2.0</text>
+<rect x="325" y="622" width="10" height="10" rx="2" fill="#9b87f5"/>
+<text x="339" y="631" font-size="11" fill="#f1eefb">libvips 8.19.0</text>
+<rect x="500" y="622" width="10" height="10" rx="2" fill="#8d88a3"/>
+<text x="514" y="631" font-size="11" fill="#f1eefb">fast_image_resize 6.2 + image</text>
+<rect x="675" y="622" width="10" height="10" rx="2" fill="#5c5872"/>
+<text x="689" y="631" font-size="11" fill="#f1eefb">image 0.25</text>
 </g></svg>

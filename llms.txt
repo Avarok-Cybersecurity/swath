@@ -7,7 +7,7 @@
 > Huffman decoding. MIT OR Apache-2.0, no unsafe code.
 
 Crate: swath (crates.io https://crates.io/crates/swath)
-Version: 0.1.0 (released 2026-12-23)
+Version: 0.2.0 (released 2026-12-24)
 License: MIT OR Apache-2.0
 Repository: https://github.com/Avarok-Cybersecurity/swath
 Website: https://swath.avarok.net
@@ -20,7 +20,7 @@ Rust: 1.85 or newer; swath-core and swath-jpeg are no_std + alloc; builds for wa
 Rename the dependency; no source change for the operations swath covers.
 
     [dependencies]
-    libvips = { package = "swath", version = "0.1" }   # was libvips = "2.3"
+    libvips = { package = "swath", version = "0.2" }   # was libvips = "2.3"
 
 Covered: 76 of the crate's 472 ops functions (thumbnail, resize/reduce/shrink, extract_area,
 smartcrop, embed, gravity, flip, rot, rot45, autorot, gaussblur, sharpen, conv, colourspace,
@@ -28,14 +28,16 @@ flatten, invert, linear, cast, premultiply, JPEG/PNG/WebP load and save). Not co
 colour transforms, progressive JPEG output, palette PNG, other formats. Per-function status:
 https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/COMPAT.md
 
-## Speed (Apple M3 Max, 16 cores, median of 5 processes, default threads)
+## Speed (Apple M3 Max, 16 cores, median of 5 processes, JPEG and PNG camera photos)
 
-- 400 px thumbnail of a 12-24-megapixel camera JPEG: 3.9x-6.3x faster than libvips 8.19, 5.4x-8.0x
-  faster than fast_image_resize 6.2 with image 0.25.
-- libvips' own benchmark shape (crop, 10% shrink, 3x3 sharpen, JPEG save): 2.5x-3.2x faster
-  than libvips.
-- On one thread libvips is faster (swath runs at 0.5x-0.9x its speed): no gain for batch jobs
-  that already use every core.
+- One thread each (VIPS_CONCURRENCY=1, SWATH_CONCURRENCY=1): faster than libvips 8.19 on every
+  workload measured. 400 px thumbnail 1.22x-1.37x; libvips' own benchmark shape (crop, 10% shrink,
+  3x3 sharpen, JPEG save) 1.17x-1.28x; decode and re-encode 1.24x-1.34x (JPEG), 1.76x-2.21x (PNG).
+- Default threads: 4.5x-8.9x faster than libvips on JPEG pipelines (one JPEG is decoded on every
+  core), 1.35x-10.7x on PNG pipelines; JPEG thumbnails 6.4x-10.0x faster than fast_image_resize 6.2
+  with image 0.25.
+- Limits: PNG output is 5%-10% larger than libvips'; image 0.25 re-encodes PNG faster than swath.
+- Tables: https://github.com/Avarok-Cybersecurity/swath/blob/main/docs/BENCHMARKS.md
 
 ## Docs
 

@@ -1,5 +1,5 @@
 //! gaussblur, sharpen, conv.
-use super::check::{optional, or, required, run};
+use super::check::{fused, optional, or, required, run};
 use super::{ConvOptions, GaussblurOptions, SharpenOptions};
 use crate::backend::filters as be;
 use crate::error::Error;
@@ -66,13 +66,11 @@ pub fn conv_with_opts(
         optional(o.layers, 1, 1000, d.layers),
         optional(o.cluster, 1, 100, d.cluster),
     );
-    run(Error::ConvError, |ex| {
-        be::conv(
-            inp.as_image(),
-            mask.as_image(),
-            (mask.get_scale(), mask.get_offset()),
-            o.precision,
-            ex,
-        )
-    })
+    let header = (mask.get_scale(), mask.get_offset());
+    fused(
+        Error::ConvError,
+        inp,
+        |src| be::conv_rows(src, mask.as_image(), header, o.precision),
+        |ex| be::conv(inp.as_image(), mask.as_image(), header, o.precision, ex),
+    )
 }

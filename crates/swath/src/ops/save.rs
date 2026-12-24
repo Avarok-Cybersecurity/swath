@@ -11,12 +11,12 @@ use crate::foreign::{self, Format, Save};
 use crate::{Result, VipsImage};
 
 fn to_file(inp: &VipsImage, filename: &str, save: &Save, err: Error) -> Result<()> {
-    let bytes = foreign::encode(inp.as_image(), save).map_err(or(err))?;
+    let bytes = foreign::encode(inp, save).map_err(or(err))?;
     foreign::write(filename, &bytes).map_err(or(err))
 }
 
 fn to_buffer(inp: &VipsImage, save: &Save, err: Error) -> Result<Vec<u8>> {
-    foreign::encode(inp.as_image(), save).map_err(or(err))
+    foreign::encode(inp, save).map_err(or(err))
 }
 
 fn png(opts: PngsaveOptions) -> Save {

@@ -64,6 +64,9 @@ fn fixtures_decode_identically_in_parallel() {
     for (name, data) in fixtures() {
         let (_, split) = all_equal(&data, 1);
         assert!(split > 0, "{name} was never split");
+        // At 1/8 the split path scatters DC coefficients alone.
+        let (_, split) = all_equal(&data, 8);
+        assert!(split > 0, "{name} at 1/8 was never split");
         println!("{name}: split scans {split}");
     }
 }
@@ -95,11 +98,18 @@ fn damaged_files_decode_identically_and_never_panic() {
                     bad.drain(at..at + 1 + (rng.next() as usize % 64));
                 }
             }
-            if let Ok(seq) = decode(&bad, &opts(1), &Sequential) {
+            for scale in [1, 8] {
+                let Ok(seq) = decode(&bad, &opts(scale), &Sequential) else {
+                    continue;
+                };
                 for e in [&Pretend(5) as &dyn Executor, &Threads(4)] {
-                    let par = decode(&bad, &opts(1), e).expect("parallel decode of damaged file");
-                    assert_eq!(par.pixels, seq.pixels, "{mode} round {round}");
-                    assert_eq!(par.truncated, seq.truncated, "{mode} round {round}");
+                    let par =
+                        decode(&bad, &opts(scale), e).expect("parallel decode of damaged file");
+                    assert_eq!(par.pixels, seq.pixels, "{mode} 1/{scale} round {round}");
+                    assert_eq!(
+                        par.truncated, seq.truncated,
+                        "{mode} 1/{scale} round {round}"
+                    );
                 }
             }
         }

@@ -29,4 +29,4 @@ export function version(records, contender) {
 }
 
 export const fmtMs = (v) => (v === null ? '–' : `${v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2)} ms`);
-export const fmtRatio = (ours, theirs) => (ours === null || theirs === null ? '–' : `${(theirs / ours).toFixed(1)}×`);
+export const fmtRatio = (ours, theirs, digits) => (ours === null || theirs === null ? "–" : `${(theirs / ours).toFixed(digits)}×`);

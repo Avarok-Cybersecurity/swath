@@ -1,5 +1,5 @@
 //! extract_area, smartcrop, embed, gravity, flip, rot, rot45, autorot.
-use super::check::{or, required, run};
+use super::check::{fused, or, required, run};
 use super::{
     Angle, AutorotOptions, CompassDirection, Direction, EmbedOptions, GravityOptions, Rot45Options,
     SmartcropOptions,
@@ -24,9 +24,12 @@ pub fn extract_area(
     required("extract_area", "top", top, -E8, E8).map_err(or(e))?;
     required("extract_area", "width", width, 1, E8).map_err(or(e))?;
     required("extract_area", "height", height, 1, E8).map_err(or(e))?;
-    run(e, |_| {
-        be::extract_area(input.as_image(), left, top, width, height)
-    })
+    fused(
+        e,
+        input,
+        |src| be::extract_rows(src, left, top, width, height),
+        |_| be::extract_area(input.as_image(), left, top, width, height),
+    )
 }
 
 /// Cuts out the most interesting `width × height` window (attention by default).

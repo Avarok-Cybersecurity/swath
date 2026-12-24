@@ -1,5 +1,9 @@
 //! Huffman decoding tables (T.81 Annex C and F.2.2.3) with a `LOOK`-bit lookahead table, plus a
-//! second table that decodes a whole AC symbol *and its extra bits* in one lookup when both fit.
+//! `FAST`-bit table for the sequential decoder whose one lookup gives a whole coefficient (symbol
+//! *and* extra bits, sign-extended) when they fit, and often the following coefficient too.
+use alloc::boxed::Box;
+use alloc::vec;
+
 use super::bits::{extend, BitReader};
 use super::err;
 use swath_core::Error;
@@ -8,20 +12,35 @@ use swath_core::Error;
 pub(crate) const LOOK: u32 = 10;
 pub(crate) const SIZE: usize = 1 << LOOK;
 
-/// Fast AC entry kinds (bits 9..11 of an entry); 0 means "take the slow path".
-pub(crate) const KIND_COEF: u32 = 1;
+/// Width of [`Huff::fast`]'s index in bits.
+pub(crate) const FAST: u32 = 12;
+pub(crate) const FAST_SIZE: usize = 1 << FAST;
+
+/// A [`Huff::fast`] entry, as AC (`run << 4 | size`) symbols, at bit offsets:
+/// - 0..5: bits taken by the first symbol, or 0 when its code is longer than `FAST` bits or
+///   is no code;
+/// - 5..9: its run; 9..11: its kind (below); 52..56: its size, for [`KIND_LONG`];
+/// - 16..32: its coefficient value, for [`KIND_COEF`];
+/// - for [`KIND_COEF`], a second coefficient that follows it when both fit in the `FAST` bits,
+///   or else a null one (value 0, run 0, no bits): 11..16: bits taken by both; 32..48: the
+///   second value; 48..52: its run; 56..61: positions advanced by both (1 with a null second).
+///
+/// Read as DC symbols (a size), `KIND_COEF` with run 0 gives the difference, `KIND_EOB` means 0.
+pub(crate) const KIND_LONG: u64 = 0;
+/// A coefficient whose value is in the entry.
+pub(crate) const KIND_COEF: u64 = 1;
 /// End of block.
-pub(crate) const KIND_EOB: u32 = 2;
+pub(crate) const KIND_EOB: u64 = 2;
 /// Sixteen zeros.
-pub(crate) const KIND_ZRL: u32 = 3;
+pub(crate) const KIND_ZRL: u64 = 3;
 
 /// One decoding table.
 #[derive(Clone, Debug)]
 pub(crate) struct Huff {
     /// `(len << 8) | symbol` for codes of at most `LOOK` bits, else 0.
     look: [u16; SIZE],
-    /// AC fast entries: `len | run << 5 | kind << 9 | (value as u16) << 16`.
-    pub(crate) ac: [u32; SIZE],
+    /// Entries for the next `FAST` bits, laid out as [`KIND_LONG`] describes.
+    pub(crate) fast: Box<[u64; FAST_SIZE]>,
     /// Largest code of each length 1..=16 (index = length), −1 when there is none.
     maxcode: [i32; 17],
     /// `vals[valoff[l] + code]` is the symbol of an `l`-bit `code`.
@@ -38,7 +57,10 @@ impl Huff {
         }
         let mut t = Self {
             look: [0u16; SIZE],
-            ac: [0u32; SIZE],
+            fast: vec![0u64; FAST_SIZE]
+                .into_boxed_slice()
+                .try_into()
+                .map_err(|_| err("bogus Huffman table definition"))?,
             maxcode: [-1; 17],
             valoff: [0; 17],
             vals: [0; 256],
@@ -68,28 +90,41 @@ impl Huff {
             }
             code <<= 1;
         }
-        t.build_ac();
+        t.build_fast();
         Ok(t)
     }
 
-    fn build_ac(&mut self) {
-        for i in 0..SIZE {
-            let e = self.look[i] as u32;
-            let len = e >> 8;
-            if len == 0 {
+    fn build_fast(&mut self) {
+        for i in 0..FAST_SIZE {
+            let Some((sym, len)) = self.slow((i as u32) << (16 - FAST)) else {
                 continue;
-            }
-            let (run, size) = ((e >> 4) & 15, e & 15);
-            self.ac[i] = match (run, size) {
+            };
+            let (len, run, size) = (len as u64, (sym >> 4) as u64, (sym & 15) as u32);
+            self.fast[i] = match (run, size) {
+                _ if len > FAST as u64 => 0,
                 (0, 0) => len | KIND_EOB << 9,
                 (15, 0) => len | KIND_ZRL << 9,
                 (_, 0) => 0,
-                _ if len + size <= LOOK => {
-                    let raw = (i as u32 >> (LOOK - len - size)) & ((1 << size) - 1);
-                    let v = extend(raw, size) as i16 as u16 as u32;
-                    (len + size) | run << 5 | KIND_COEF << 9 | v << 16
+                _ if len as u32 + size <= FAST => {
+                    let raw = (i as u32 >> (FAST - len as u32 - size)) & ((1 << size) - 1);
+                    let v = extend(raw, size) as i16 as u16 as u64;
+                    (len + size as u64) | run << 5 | KIND_COEF << 9 | v << 16
                 }
-                _ => 0,
+                _ => len | run << 5 | KIND_LONG << 9 | (size as u64) << 52,
+            };
+        }
+        for i in 0..FAST_SIZE {
+            let a = self.fast[i];
+            let la = a & 31;
+            if (a >> 9) & 3 != KIND_COEF {
+                continue;
+            }
+            let b = self.fast[(i << la) & (FAST_SIZE - 1)];
+            let (lb, rb) = (b & 31, b >> 5 & 15);
+            self.fast[i] |= if (b >> 9) & 3 == KIND_COEF && la + lb <= FAST as u64 {
+                (la + lb) << 11 | (b >> 16 & 0xFFFF) << 32 | rb << 48 | (2 + rb) << 56
+            } else {
+                la << 11 | 1 << 56
             };
         }
     }
@@ -126,83 +161,5 @@ impl Huff {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::tables::{AC_LUMA, DC_LUMA};
-
-    /// Encodes symbols with the canonical codes of C.2 (a reference independent of the tables).
-    fn codes(bits: &[u8; 16], vals: &[u8]) -> alloc::vec::Vec<(u8, u32, u32)> {
-        let mut out = alloc::vec::Vec::new();
-        let (mut code, mut k) = (0u32, 0usize);
-        for len in 1..=16u32 {
-            for _ in 0..bits[len as usize - 1] {
-                out.push((vals[k], code, len));
-                code += 1;
-                k += 1;
-            }
-            code <<= 1;
-        }
-        out
-    }
-
-    fn pack(seq: &[(u32, u32)]) -> alloc::vec::Vec<u8> {
-        let (mut acc, mut n, mut out) = (0u64, 0u32, alloc::vec::Vec::new());
-        for &(v, len) in seq {
-            acc = (acc << len) | v as u64;
-            n += len;
-            while n >= 8 {
-                out.push((acc >> (n - 8)) as u8);
-                n -= 8;
-            }
-        }
-        if n > 0 {
-            out.push((acc << (8 - n)) as u8 | ((1u8 << (8 - n)) - 1));
-        }
-        out
-    }
-
-    #[test]
-    fn every_symbol_of_the_annex_k_tables_round_trips() {
-        for spec in [DC_LUMA, AC_LUMA] {
-            let t = Huff::new(&spec.bits, spec.vals).unwrap();
-            let all = codes(&spec.bits, spec.vals);
-            let data = pack(
-                &all.iter()
-                    .map(|&(_, c, l)| (c, l))
-                    .collect::<alloc::vec::Vec<_>>(),
-            );
-            let mut r = BitReader::new(&data, 0);
-            for &(sym, _, _) in &all {
-                assert_eq!(t.decode(&mut r), Some(sym));
-            }
-        }
-    }
-
-    #[test]
-    fn rejects_oversubscribed_tables_and_unknown_codes() {
-        let mut bits = [0u8; 16];
-        bits[0] = 3;
-        assert!(Huff::new(&bits, &[1, 2, 3]).is_err());
-        assert!(Huff::new(&bits, &[1, 2]).is_err());
-        bits[0] = 1;
-        let t = Huff::new(&bits, &[7]).unwrap();
-        let data = [0xFFu8, 0xFF, 0xFF];
-        assert_eq!(t.decode(&mut BitReader::new(&data, 0)), None);
-        assert_eq!(t.decode(&mut BitReader::new(&[0x00], 0)), Some(7));
-    }
-
-    #[test]
-    fn fast_ac_entries_carry_run_and_value() {
-        let t = Huff::new(&AC_LUMA.bits, AC_LUMA.vals).unwrap();
-        // 0x01 has code 00 (2 bits); extra bit 1 → +1, 0 → −1.
-        let plus = t.ac[0b001 << (LOOK - 3)];
-        let minus = t.ac[0b000 << (LOOK - 3)];
-        assert_eq!(
-            (plus & 31, (plus >> 9) & 3, (plus >> 16) as i16),
-            (3, KIND_COEF, 1)
-        );
-        assert_eq!((minus >> 16) as u16 as i16, -1);
-        // EOB (0x00) is 1010.
-        assert_eq!((t.ac[0b1010 << (LOOK - 4)] >> 9) & 3, KIND_EOB);
-    }
-}
+#[path = "huffman_tests.rs"]
+mod tests;

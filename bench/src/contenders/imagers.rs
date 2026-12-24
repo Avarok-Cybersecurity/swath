@@ -5,10 +5,11 @@ use std::io::Cursor;
 use fast_image_resize::images::Image as FirImage;
 use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer};
 use image::codecs::jpeg::JpegEncoder;
+use image::codecs::png::PngEncoder;
 use image::imageops::{self, FilterType as ImageFilter};
 use image::{DynamicImage, RgbImage};
 
-use crate::workloads::{Job, CROP, MASK, QUALITY, SHRINK};
+use crate::workloads::{Input, Job, CROP, MASK, QUALITY, SHRINK};
 
 fn decode(bytes: &[u8]) -> RgbImage {
     image::load_from_memory(bytes).expect("decode").to_rgb8()
@@ -18,6 +19,20 @@ fn encode(img: &RgbImage) -> Vec<u8> {
     let mut out = Cursor::new(Vec::new());
     JpegEncoder::new_with_quality(&mut out, QUALITY).encode_image(img).expect("encode");
     out.into_inner()
+}
+
+/// `image`'s PNG encoder at its defaults (the transcode output for PNG input).
+fn encode_png(img: &RgbImage) -> Vec<u8> {
+    let mut out = Vec::new();
+    img.write_with_encoder(PngEncoder::new(&mut out)).expect("encode png");
+    out
+}
+
+fn transcode(input: Input, img: &RgbImage) -> Vec<u8> {
+    match input {
+        Input::Jpeg => encode(img),
+        Input::Png => encode_png(img),
+    }
 }
 
 fn fit(w: u32, h: u32, size: u32) -> (u32, u32) {
@@ -36,14 +51,14 @@ fn shrunk(w: u32, h: u32) -> (u32, u32) {
 
 /// `image` 0.25 alone: `resize` with Lanczos3 for thumbnails (its `thumbnail` is a box filter of
 /// lower quality, so the like-for-like kernel is used), Triangle for the 10% shrink.
-pub fn run_image(job: &Job, bytes: &[u8]) -> Vec<u8> {
+pub fn run_image(job: &Job, input: Input, bytes: &[u8]) -> Vec<u8> {
     let img = decode(bytes);
     match *job {
         Job::Thumbnail { size } => {
             let (w, h) = fit(img.width(), img.height(), size);
             encode(&imageops::resize(&img, w, h, ImageFilter::Lanczos3))
         }
-        Job::Transcode => encode(&img),
+        Job::Transcode => transcode(input, &img),
         Job::VipsBench => {
             let (w, h) = (img.width() - 2 * CROP, img.height() - 2 * CROP);
             let cropped = imageops::crop_imm(&img, CROP, CROP, w, h).to_image();
@@ -67,7 +82,7 @@ fn fir_resize(img: RgbImage, w: u32, h: u32, alg: ResizeAlg, crop: Option<u32>) 
 
 /// `fast_image_resize` 6.2 (with its rayon feature) for resampling, `image` for codecs and the
 /// 3×3 convolution.
-pub fn run_fir(job: &Job, bytes: &[u8]) -> Vec<u8> {
+pub fn run_fir(job: &Job, input: Input, bytes: &[u8]) -> Vec<u8> {
     let img = decode(bytes);
     match *job {
         Job::Thumbnail { size } => {
@@ -75,7 +90,7 @@ pub fn run_fir(job: &Job, bytes: &[u8]) -> Vec<u8> {
             let lanczos = ResizeAlg::Convolution(FilterType::Lanczos3);
             encode(&fir_resize(img, w, h, lanczos, None))
         }
-        Job::Transcode => encode(&img),
+        Job::Transcode => transcode(input, &img),
         Job::VipsBench => {
             let (sw, sh) = shrunk(img.width() - 2 * CROP, img.height() - 2 * CROP);
             let bilinear = ResizeAlg::Convolution(FilterType::Bilinear);
