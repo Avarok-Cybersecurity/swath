@@ -86,11 +86,14 @@ impl<'a> Rows<'a> {
         self.len == 0
     }
 
-    /// The same rows seen from `dy` image rows down and `dx` samples right, `len` samples wide.
-    fn shifted(self, dy: usize, dx: usize, len: usize) -> Self {
+    /// The same rows seen from `dy` image rows down and `dx` samples right, `len` samples wide,
+    /// as a band that starts at row `y0` of the shifted image (row `y0 + dy` here, which the
+    /// band holds). Rows above `y0 + dy` may lie above the shifted image, so they are skipped.
+    fn shifted(self, y0: usize, dy: usize, dx: usize, len: usize) -> Self {
+        let skip = y0 + dy - self.first;
         Self {
-            first: self.first - dy,
-            offset: self.offset + dx,
+            first: y0,
+            offset: self.offset + skip * self.stride + dx,
             len,
             ..self
         }
