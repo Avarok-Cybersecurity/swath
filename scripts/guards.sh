@@ -16,5 +16,6 @@ done
 if git grep -n -w 'unsafe' -- 'crates/*.rs' | grep -v 'forbid(unsafe_code)\|unsafe_code = "forbid"'; then
   echo "::error::the word unsafe appears in crate sources"; offenders=$((offenders + 1))
 fi
+bash scripts/check-pins.sh || offenders=$((offenders + 1))
 [ "$offenders" -eq 0 ] || { echo "${offenders} guard failure(s)"; exit 1; }
 echo "guards: all clear"

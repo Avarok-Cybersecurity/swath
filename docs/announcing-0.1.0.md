@@ -47,7 +47,7 @@ Rename the dependency in Cargo.toml. No `use` line or call site has to change:
 ```diff
  [dependencies]
 - libvips = "2.3"
-+ libvips = { package = "swath", version = "0.1" }
++ libvips = { package = "swath", version = "=0.1.0" }
 ```
 
 swath implements 76 of the crate's 472 `ops` functions; code that calls one of the others does not

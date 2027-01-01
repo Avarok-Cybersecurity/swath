@@ -20,7 +20,7 @@ Rust: 1.85 or newer; swath-core and swath-jpeg are no_std + alloc; builds for wa
 Rename the dependency; no source change for the operations swath covers.
 
     [dependencies]
-    libvips = { package = "swath", version = "0.2" }   # was libvips = "2.3"
+    libvips = { package = "swath", version = "=0.2.0" }   # was libvips = "2.3"
 
 Covered: 76 of the crate's 472 ops functions (thumbnail, resize/reduce/shrink, extract_area,
 smartcrop, embed, gravity, flip, rot, rot45, autorot, gaussblur, sharpen, conv, colourspace,
