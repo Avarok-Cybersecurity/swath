@@ -61,6 +61,7 @@ mainSelector = "main"
 "/docs/" = ["docs/*.md", "docs/design/*.md", "docs/compat/*.md"]
 "/docs/design/" = ["docs/DESIGN.md"]
 "/docs/compat/" = ["docs/COMPAT.md"]
+"/docs/dependencies/" = ["docs/DEPENDENCIES.md"]
 "/docs/benchmarks/" = ["docs/BENCHMARKS.md"]
 "/docs/announcing-0.1.0/" = ["docs/announcing-0.1.0.md"]
 "/docs/announcing-0.2.0/" = ["docs/announcing-0.2.0.md"]

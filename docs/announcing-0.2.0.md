@@ -22,12 +22,12 @@ version bump:
 
 ```diff
  [dependencies]
-- libvips = { package = "swath", version = "0.1" }
-+ libvips = { package = "swath", version = "0.2" }
+- libvips = { package = "swath", version = "=0.1.0" }
++ libvips = { package = "swath", version = "=0.2.0" }
 ```
 
 From the `libvips` crate it is the same one-line rename, `libvips = { package = "swath", version =
-"0.2" }`, with no `use` line or call site to change. Code that calls one of the 396 `ops` functions
+"=0.2.0" }`, with no `use` line or call site to change. Code that calls one of the 396 `ops` functions
 swath does not implement fails to compile rather than at run time; every function has a row in
 [the compatibility notes](https://swath.avarok.net/docs/compat/).
 

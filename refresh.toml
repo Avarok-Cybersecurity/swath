@@ -20,7 +20,7 @@ migration = [
   "# Cargo.toml: migrating is one line",
   " [dependencies]",
   "- libvips = \"2.3\"",
-  "+ libvips = { package = \"swath\", version = \"0.2\" }",
+  "+ libvips = { package = \"swath\", version = \"=0.2.0\" }",
 ]
 
 [[stats]]

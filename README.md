@@ -50,7 +50,7 @@ decodes one JPEG on every core (speculative parallel Huffman decoding) and encod
 
 ```toml
 [dependencies]
-swath = "0.2"
+swath = "=0.2.0"
 ```
 
 ## Quick start
@@ -79,10 +79,10 @@ Rename the dependency; no `use` line or call changes:
 ```diff
  [dependencies]
 - libvips = "2.3"
-+ libvips = { package = "swath", version = "0.2" }
++ libvips = { package = "swath", version = "=0.2.0" }
 ```
 
-What a caller can notice ([docs/COMPAT.md](docs/COMPAT.md) has one row per function):
+The pin is exact, so no later version reaches you before you choose it. What a caller can notice ([docs/COMPAT.md](docs/COMPAT.md) has one row per function):
 
 | area | difference |
 |---|---|
@@ -165,6 +165,7 @@ Machine: Apple M3 Max, 16 cores, 64 GB, Darwin 27.2.0, rustc 1.100.1 (20ddd0171 
 | one JPEG decoded on several cores | yes | no | no | no |
 | shrink-on-load for thumbnails | yes (1/2, 1/4, 1/8) | yes | no | no |
 | `wasm32-unknown-unknown` | yes | no | yes | yes |
+| [dependencies](docs/DEPENDENCIES.md), all levels | 28 | 7, and the C library libvips with its own | not counted | not counted |
 | `ops` functions | 76 | 472 | resize only | basic operations |
 
 ## What this does not prove
@@ -210,7 +211,7 @@ Max). Other machines are not yet measured.
 links no C library, and depends on no copyleft crate, so static linking places no obligation on your code.
 
 **How do I migrate from the libvips crate?** Change `libvips = "2.3"` to `libvips = { package = "swath", version =
-"0.2" }` in Cargo.toml. Code that uses operations outside swath's 76 will not compile; COMPAT lists them.
+"=0.2.0" }` in Cargo.toml. Code that uses operations outside swath's 76 will not compile; COMPAT lists them.
 
 **Is it a Rust alternative to sharp (Node.js)?** Not yet: swath has no JavaScript API. Its wasm build runs in browsers;
 the reasons for starting with Rust are in [docs/design/01-interface.md](docs/design/01-interface.md).

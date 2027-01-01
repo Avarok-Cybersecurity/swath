@@ -2,7 +2,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! libvips = { package = "swath", version = "0.2" }
+//! libvips = { package = "swath", version = "=0.2.0" }
 //! ```
 //!
 //! Code keeps `use libvips::{ops, VipsApp, VipsImage};`. The supported subset, and where
